@@ -59,6 +59,19 @@ def sub(x: int, y: int) -> int:
     return x - y
 
 
+@shared_task(acks_late=True, acks_on_failure=False, acks_on_timeout=True)
+def ack_options(x: int) -> int:
+    return x
+
+
+@app.task(bind=True, retry_on_worker_lost=True)
+def retry_options(self: Task[Any, Any], x: int) -> int:
+    assert_type(self.acks_on_failure, bool)
+    assert_type(self.acks_on_timeout, bool)
+    assert_type(self.retry_on_worker_lost, bool)
+    return x
+
+
 def test_app_finalized(celery_app: Celery, *, finalized: bool) -> None:
     assert_type(celery_app.finalized, bool)
     celery_app.finalized = finalized

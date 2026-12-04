@@ -102,7 +102,10 @@ class Task(Generic[_P, _R_co]):
     acks_on_failure_or_timeout: (
         bool  # None at class level, resolved from config on instances
     )
+    acks_on_failure: bool  # None at class level, resolved from config on instances
+    acks_on_timeout: bool  # None at class level, resolved from config on instances
     reject_on_worker_lost: bool | None
+    retry_on_worker_lost: bool  # None at class level, resolved from config on instances
     throws: tuple[type[Exception], ...]
     expires: float | datetime | None
     priority: int | None
