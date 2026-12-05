@@ -28,6 +28,7 @@ from celery.result import (
 from celery.schedules import crontab
 from celery.utils.log import get_task_logger
 from celery.worker.request import Request
+from kombu import Connection, Producer
 from typing_extensions import assert_type, override
 
 if TYPE_CHECKING:
@@ -36,6 +37,7 @@ if TYPE_CHECKING:
 
     from celery.contrib.abortable import AbortableTask
     from celery.utils.dispatch import Signal
+    from kombu.exceptions import BatchPublishError, KombuError
 
 P = ParamSpec("P")
 R = TypeVar("R")
@@ -838,3 +840,17 @@ def test_signal_receiver_storage_types(
         ((("dispatch", 1), "sender"), weak_receiver),
         ((b"dispatch", b"sender"), bound_receiver),
     ]
+
+
+def test_producer_batch(connection: Connection) -> None:
+    producer = Producer(connection)
+    assert_type(producer.supports_batch_publish, bool)
+    with producer.batch(max_size=100) as batch:
+        assert_type(batch.max_size, int)
+        producer.publish({"hello": "world"}, routing_key="queue")
+    with producer.batch():
+        producer.publish(b"payload", routing_key="queue")
+
+
+def test_batch_publish_error(exc: BatchPublishError) -> KombuError:
+    return exc
