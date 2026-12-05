@@ -5,7 +5,7 @@ import logging
 import sys
 from collections.abc import Callable, Hashable, Mapping
 from threading import Lock
-from typing import TYPE_CHECKING, Any, ParamSpec, Protocol, TypeVar
+from typing import TYPE_CHECKING, Any, Literal, ParamSpec, Protocol, TypeVar
 from weakref import ReferenceType
 
 import celery
@@ -29,6 +29,14 @@ from celery.result import (
 )
 from celery.schedules import crontab
 from celery.utils.log import ColorFormatter, LoggingProxy, get_task_logger
+from celery.utils.sysinfo import (
+    AUTO_CONCURRENCY,
+    CpuBudget,
+    available_cpu_count,
+    cgroup_cpu_quota,
+    cpu_budget,
+    is_auto_concurrency,
+)
 from celery.worker.request import Request
 from kombu import Connection, Producer
 from typing_extensions import assert_type, override
@@ -39,6 +47,7 @@ if TYPE_CHECKING:
 
     from celery.contrib.abortable import AbortableTask
     from celery.utils.dispatch import Signal
+    from celery.worker import WorkController
     from kombu.exceptions import BatchPublishError, KombuError
 
 P = ParamSpec("P")
@@ -903,3 +912,18 @@ def test_log_datefmt(app: Celery) -> None:
     TaskFormatter("%(asctime)s %(task_name)s %(message)s", datefmt="%H:%M:%S")
     ColorFormatter("%(asctime)s %(message)s", use_color=False, datefmt="%H:%M:%S")
     app.log.setup_logging_subsystem(datefmt="%H:%M:%S")
+
+
+def test_worker_concurrency_auto(worker: WorkController) -> None:
+    Celery(worker_concurrency="auto")
+    Celery(worker_concurrency=4)
+    worker.setup_defaults(concurrency="auto")
+    assert_type(AUTO_CONCURRENCY, Literal["auto"])
+    assert_type(is_auto_concurrency(" AUTO "), bool)
+    assert_type(available_cpu_count(), int)
+    assert_type(cgroup_cpu_quota(), float | None)
+    budget = cpu_budget(use_cgroup_quota=False)
+    assert_type(budget, CpuBudget)
+    assert_type(budget.count, int)
+    assert_type(budget.available, int)
+    assert_type(budget.quota, float | None)
