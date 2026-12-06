@@ -5,7 +5,7 @@ import logging
 import sys
 from collections.abc import Callable, Hashable, Mapping
 from threading import Lock
-from typing import TYPE_CHECKING, Any, ParamSpec, Protocol, TypeVar
+from typing import TYPE_CHECKING, Any, Literal, ParamSpec, Protocol, TypeVar
 from weakref import ReferenceType
 
 import celery
@@ -39,6 +39,7 @@ if TYPE_CHECKING:
 
     from celery.contrib.abortable import AbortableTask
     from celery.utils.dispatch import Signal
+    from celery.worker import WorkController
     from kombu.exceptions import BatchPublishError, KombuError
 
 P = ParamSpec("P")
@@ -903,3 +904,12 @@ def test_log_datefmt(app: Celery) -> None:
     TaskFormatter("%(asctime)s %(task_name)s %(message)s", datefmt="%H:%M:%S")
     ColorFormatter("%(asctime)s %(message)s", use_color=False, datefmt="%H:%M:%S")
     app.log.setup_logging_subsystem(datefmt="%H:%M:%S")
+
+
+def test_worker_pool_start_method(worker: WorkController) -> None:
+    Celery(worker_pool_start_method="fork")
+    Celery(worker_pool_start_method="spawn")
+    worker.setup_defaults(pool_start_method="fork")
+    worker.setup_defaults(pool_start_method="spawn")
+    worker.setup_defaults(pool_start_method=None)
+    assert_type(worker.pool_start_method, Literal["fork", "spawn"] | None)
