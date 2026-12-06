@@ -606,7 +606,32 @@ class group(Signature[Any]):
         headers: dict[str, str] = ...,
         ignore_result: bool = ...,
         **options: Any,
-    ) -> celery.result.AsyncResult[Any]: ...
+    ) -> celery.result.GroupResult: ...
+    @override
+    def __call__(
+        self, *partial_args: Any, **options: Any
+    ) -> celery.result.GroupResult: ...
+    @override
+    def delay(  # type: ignore[override]  # pyright: ignore[reportIncompatibleMethodOverride]
+        self, *partial_args: Any, **partial_kwargs: Any
+    ) -> celery.result.GroupResult: ...
+    @override
+    def apply(  # type: ignore[override]  # pyright: ignore[reportIncompatibleMethodOverride]
+        self,
+        args: tuple[Any, ...] | None = ...,
+        kwargs: dict[str, Any] | None = ...,
+        **options: Any,
+    ) -> celery.result.GroupResult: ...
+    @override
+    def freeze(  # type: ignore[override]  # pyright: ignore[reportIncompatibleMethodOverride]
+        self,
+        _id: str | None = ...,
+        group_id: str | None = ...,
+        chord: chord | None = ...,
+        root_id: str | None = ...,
+        parent_id: str | None = ...,
+        group_index: int | None = ...,
+    ) -> celery.result.GroupResult: ...
     @override
     def link(self, sig: Signature[Any]) -> Signature[Any]: ...  # type: ignore[override]  # pyright: ignore[reportIncompatibleMethodOverride]
     @override

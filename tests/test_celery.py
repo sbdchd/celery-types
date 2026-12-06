@@ -366,6 +366,19 @@ def test_celery_calling_task() -> None:
     celery.group(add.s(1, 1), add.s(1, 2), add.s(1, 3))
 
 
+def test_group_returns_group_result() -> None:
+    job = celery.group(add.s(1, 1), add.s(1, 2))
+    assert_type(job.apply_async(), GroupResult)
+    assert_type(job.delay(), GroupResult)
+    assert_type(job(), GroupResult)
+    assert_type(job.apply(), GroupResult)
+    assert_type(job.freeze(), GroupResult)
+    result = job.apply_async()
+    assert_type(result.completed_count(), int)
+    result.join(timeout=10)
+    result.save()
+
+
 def test_signature_args_are_writable(sig: Signature[R]) -> None:
     assert_type(sig.args, tuple[Any, ...])
     sig.args = (1, "value")
