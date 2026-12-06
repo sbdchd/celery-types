@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import errno
+import logging
 import sys
 from collections.abc import Callable, Hashable, Mapping
 from threading import Lock
@@ -26,7 +27,7 @@ from celery.result import (
     result_from_tuple,
 )
 from celery.schedules import crontab
-from celery.utils.log import get_task_logger
+from celery.utils.log import LoggingProxy, get_task_logger
 from celery.worker.request import Request
 from kombu import Connection, Producer
 from typing_extensions import assert_type, override
@@ -880,3 +881,15 @@ def test_producer_batch(connection: Connection) -> None:
 
 def test_batch_publish_error(exc: BatchPublishError) -> KombuError:
     return exc
+
+
+def test_log_levels_accept_names_and_numbers(app: Celery) -> None:
+    # Celery passes every loglevel through mlevel(), so names and numbers both work.
+    app.log.setup(loglevel="INFO")
+    app.log.setup(loglevel=logging.INFO)
+    app.log.setup_logging_subsystem(loglevel="INFO")
+    app.log.setup_logging_subsystem(loglevel=logging.INFO)
+    app.log.redirect_stdouts("WARNING")
+    app.log.redirect_stdouts(logging.WARNING)
+    LoggingProxy(get_task_logger(__name__), "INFO")
+    LoggingProxy(get_task_logger(__name__), logging.INFO)
