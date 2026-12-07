@@ -21,17 +21,19 @@ class Logging:
     def __init__(self, app: Celery) -> None: ...
     def setup(
         self,
-        loglevel: int | None = ...,
+        loglevel: int | str | None = ...,
         logfile: str | None = ...,
         redirect_stdouts: bool = ...,
         redirect_level: str = ...,
         colorize: bool | None = ...,
         hostname: str | None = ...,
     ) -> list[tuple[Any, Any]]: ...
-    def redirect_stdouts(self, loglevel: int | None = ..., name: str = ...) -> None: ...
+    def redirect_stdouts(
+        self, loglevel: int | str | None = ..., name: str = ...
+    ) -> None: ...
     def setup_logging_subsystem(
         self,
-        loglevel: str | None = ...,
+        loglevel: int | str | None = ...,
         logfile: Any | None = ...,
         format: str | None = ...,
         colorize: bool | None = ...,
