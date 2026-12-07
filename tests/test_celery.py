@@ -913,3 +913,8 @@ def test_worker_pool_start_method(worker: WorkController) -> None:
     worker.setup_defaults(pool_start_method="spawn")
     worker.setup_defaults(pool_start_method=None)
     assert_type(worker.pool_start_method, Literal["fork", "spawn"] | None)
+
+
+def test_async_result_exists(result: AsyncResult[int], backend: Backend) -> None:
+    assert_type(result.exists(), bool)
+    assert_type(backend.task_result_exists("task-id"), bool)
