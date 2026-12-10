@@ -10,6 +10,7 @@ from weakref import ReferenceType
 
 import celery
 from celery import Celery, shared_task, signature
+from celery.app.log import TaskFormatter
 from celery.app.task import Task
 from celery.backends.base import Backend
 from celery.beat import BeatPidbox, Service
@@ -27,7 +28,7 @@ from celery.result import (
     result_from_tuple,
 )
 from celery.schedules import crontab
-from celery.utils.log import LoggingProxy, get_task_logger
+from celery.utils.log import ColorFormatter, LoggingProxy, get_task_logger
 from celery.worker.request import Request
 from kombu import Connection, Producer
 from typing_extensions import assert_type, override
@@ -893,3 +894,12 @@ def test_log_levels_accept_names_and_numbers(app: Celery) -> None:
     app.log.redirect_stdouts(logging.WARNING)
     LoggingProxy(get_task_logger(__name__), "INFO")
     LoggingProxy(get_task_logger(__name__), logging.INFO)
+
+
+def test_log_datefmt(app: Celery) -> None:
+    # Celery 5.7: worker_log_datefmt / worker_task_log_datefmt
+    assert_type(app.log.datefmt, str | None)
+    assert_type(app.log.task_datefmt, str | None)
+    TaskFormatter("%(asctime)s %(task_name)s %(message)s", datefmt="%H:%M:%S")
+    ColorFormatter("%(asctime)s %(message)s", use_color=False, datefmt="%H:%M:%S")
+    app.log.setup_logging_subsystem(datefmt="%H:%M:%S")
