@@ -914,6 +914,15 @@ def test_log_datefmt(app: Celery) -> None:
     app.log.setup_logging_subsystem(datefmt="%H:%M:%S")
 
 
+def test_worker_pool_start_method(worker: WorkController) -> None:
+    Celery(worker_pool_start_method="fork")
+    Celery(worker_pool_start_method="spawn")
+    worker.setup_defaults(pool_start_method="fork")
+    worker.setup_defaults(pool_start_method="spawn")
+    worker.setup_defaults(pool_start_method=None)
+    assert_type(worker.pool_start_method, Literal["fork", "spawn"] | None)
+
+
 def test_worker_concurrency_auto(worker: WorkController) -> None:
     Celery(worker_concurrency="auto")
     Celery(worker_concurrency=4)
