@@ -5,11 +5,12 @@ import logging
 import sys
 from collections.abc import Callable, Hashable, Mapping
 from threading import Lock
-from typing import TYPE_CHECKING, Any, ParamSpec, Protocol, TypeVar
+from typing import TYPE_CHECKING, Any, Literal, ParamSpec, Protocol, TypeVar
 from weakref import ReferenceType
 
 import celery
 from celery import Celery, shared_task, signature
+from celery.app.log import TaskFormatter
 from celery.app.task import Task
 from celery.backends.base import Backend, BaseKeyValueStoreBackend
 from celery.beat import BeatPidbox, Service
@@ -27,7 +28,7 @@ from celery.result import (
     result_from_tuple,
 )
 from celery.schedules import crontab
-from celery.utils.log import LoggingProxy, get_task_logger
+from celery.utils.log import ColorFormatter, LoggingProxy, get_task_logger
 from celery.worker.request import Request
 from kombu import Connection, Producer
 from typing_extensions import assert_type, override
@@ -38,6 +39,7 @@ if TYPE_CHECKING:
 
     from celery.contrib.abortable import AbortableTask
     from celery.utils.dispatch import Signal
+    from celery.worker import WorkController
     from kombu.exceptions import BatchPublishError, KombuError
 
 P = ParamSpec("P")
@@ -895,6 +897,24 @@ def test_log_levels_accept_names_and_numbers(app: Celery) -> None:
     LoggingProxy(get_task_logger(__name__), logging.INFO)
 
 
+def test_log_datefmt(app: Celery) -> None:
+    # Celery 5.7: worker_log_datefmt / worker_task_log_datefmt
+    assert_type(app.log.datefmt, str | None)
+    assert_type(app.log.task_datefmt, str | None)
+    TaskFormatter("%(asctime)s %(task_name)s %(message)s", datefmt="%H:%M:%S")
+    ColorFormatter("%(asctime)s %(message)s", use_color=False, datefmt="%H:%M:%S")
+    app.log.setup_logging_subsystem(datefmt="%H:%M:%S")
+
+
+def test_worker_pool_start_method(worker: WorkController) -> None:
+    Celery(worker_pool_start_method="fork")
+    Celery(worker_pool_start_method="spawn")
+    worker.setup_defaults(pool_start_method="fork")
+    worker.setup_defaults(pool_start_method="spawn")
+    worker.setup_defaults(pool_start_method=None)
+    assert_type(worker.pool_start_method, Literal["fork", "spawn"] | None)
+
+
 def test_backend_5_7_options(
     backend: Backend, kv_backend: BaseKeyValueStoreBackend
 ) -> None:
@@ -903,3 +923,8 @@ def test_backend_5_7_options(
     assert_type(backend.prepare_compression("gzip"), str | None)
     assert_type(backend.prepare_compression(None), str | None)
     assert_type(kv_backend.chord_expires, float | None)
+
+
+def test_async_result_exists(result: AsyncResult[int], backend: Backend) -> None:
+    assert_type(result.exists(), bool)
+    assert_type(backend.task_result_exists("task-id"), bool)
