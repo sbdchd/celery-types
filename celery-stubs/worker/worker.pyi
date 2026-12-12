@@ -1,5 +1,5 @@
 from collections.abc import Callable, Sequence
-from typing import Any
+from typing import Any, Literal
 
 from celery import bootsteps
 from celery.worker.components import Hub, Pool, Timer
@@ -14,6 +14,7 @@ class WorkController:
     hub: Hub | None
     pidlock: Any
     pool: Pool | None
+    pool_start_method: Literal["fork", "spawn"] | None
     semaphore: Any
     timer: Timer | None
 
@@ -69,6 +70,7 @@ class WorkController:
         disable_rate_limits: bool | None = None,
         worker_lost_wait: float | None = None,
         max_memory_per_child: int | None = None,
+        pool_start_method: Literal["fork", "spawn"] | None = None,
         **_kw: Any,
     ) -> dict[str, Any]: ...
     def setup_includes(self, includes: Sequence[str]) -> None: ...
