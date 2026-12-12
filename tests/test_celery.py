@@ -936,3 +936,8 @@ def test_worker_concurrency_auto(worker: WorkController) -> None:
     assert_type(budget.count, int)
     assert_type(budget.available, int)
     assert_type(budget.quota, float | None)
+
+
+def test_async_result_exists(result: AsyncResult[int], backend: Backend) -> None:
+    assert_type(result.exists(), bool)
+    assert_type(backend.task_result_exists("task-id"), bool)
