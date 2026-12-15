@@ -885,6 +885,7 @@ def test_producer_batch(connection: Connection) -> None:
     with producer.batch(max_size=100) as batch:
         assert_type(batch.max_size, int)
         producer.publish({"hello": "world"}, routing_key="queue")
+        assert_type(batch.flush(), None)
     with producer.batch():
         producer.publish(b"payload", routing_key="queue")
 
