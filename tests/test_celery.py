@@ -906,6 +906,11 @@ def test_log_levels_accept_names_and_numbers(app: Celery) -> None:
     LoggingProxy(get_task_logger(__name__), logging.INFO)
 
 
+def test_task_request_time_limits(task: Task[Any, Any]) -> None:
+    assert_type(task.request.time_limit, float | None)
+    assert_type(task.request.soft_time_limit, float | None)
+
+
 def test_log_datefmt(app: Celery) -> None:
     # Celery 5.7: worker_log_datefmt / worker_task_log_datefmt
     assert_type(app.log.datefmt, str | None)
