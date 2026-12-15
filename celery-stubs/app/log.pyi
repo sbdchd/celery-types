@@ -17,6 +17,8 @@ class Logging:
     loglevel: int
     format: str
     task_format: str
+    datefmt: str | None
+    task_datefmt: str | None
     colorize: bool
     def __init__(self, app: Celery) -> None: ...
     def setup(
@@ -38,6 +40,7 @@ class Logging:
         format: str | None = ...,
         colorize: bool | None = ...,
         hostname: str | None = ...,
+        datefmt: str | None = ...,
         **kwargs: Any,
     ) -> Any: ...
     def setup_task_loggers(
@@ -47,6 +50,7 @@ class Logging:
         format: str | None = ...,
         colorize: bool | None = ...,
         propagate: bool = ...,
+        datefmt: str | None = ...,
         **kwargs: Any,
     ) -> Logger: ...
     def redirect_stdouts_to_logger(
@@ -69,6 +73,7 @@ class Logging:
         format: str,
         colorize: bool,
         formatter: Any = ...,
+        datefmt: str | None = ...,
         **kwargs: Any,
     ) -> Logger: ...
     def get_default_logger(self, name: str = ..., **kwargs: Any) -> Logger: ...
