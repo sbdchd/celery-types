@@ -46,6 +46,7 @@ if TYPE_CHECKING:
     from weakref import WeakMethod
 
     from celery.contrib.abortable import AbortableTask
+    from celery.exceptions import CeleryWarning, DuplicateTaskNameWarning
     from celery.utils.dispatch import Signal
     from celery.worker import WorkController
     from kombu.exceptions import BatchPublishError, KombuError
@@ -918,6 +919,12 @@ def test_log_datefmt(app: Celery) -> None:
     TaskFormatter("%(asctime)s %(task_name)s %(message)s", datefmt="%H:%M:%S")
     ColorFormatter("%(asctime)s %(message)s", use_color=False, datefmt="%H:%M:%S")
     app.log.setup_logging_subsystem(datefmt="%H:%M:%S")
+
+
+def test_duplicate_task_name_warning(
+    warning: DuplicateTaskNameWarning,
+) -> CeleryWarning:
+    return warning
 
 
 def test_worker_pool_start_method(worker: WorkController) -> None:
