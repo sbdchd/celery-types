@@ -42,7 +42,7 @@ class WorkController:
     ) -> None: ...
     def setup_defaults(
         self,
-        concurrency: int | None = None,
+        concurrency: int | Literal["auto"] | None = None,
         loglevel: str | int = "WARN",
         logfile: str | None = None,
         task_events: bool | None = None,

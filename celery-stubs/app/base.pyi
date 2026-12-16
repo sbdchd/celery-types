@@ -141,7 +141,7 @@ class Celery(Generic[_T_Global]):
         task_serializer: str = ...,
         worker_prefetch_multiplier: int = ...,
         worker_max_tasks_per_child: int | None = ...,
-        worker_concurrency: int | None = ...,
+        worker_concurrency: int | Literal["auto"] | None = ...,
         worker_pool_start_method: Literal["fork", "spawn"] = ...,
         worker_max_memory_per_child: int | None = ...,
         worker_disable_rate_limits: bool = ...,
