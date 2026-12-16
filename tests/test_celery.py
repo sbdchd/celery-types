@@ -12,7 +12,7 @@ import celery
 from celery import Celery, shared_task, signature
 from celery.app.log import TaskFormatter
 from celery.app.task import Task
-from celery.backends.base import Backend
+from celery.backends.base import Backend, BaseKeyValueStoreBackend
 from celery.beat import BeatPidbox, Service
 from celery.canvas import Signature, chord
 from celery.contrib.django.task import DjangoTask
@@ -376,6 +376,16 @@ def test_celery_calling_task() -> None:
     celery.group([add.s(2, 2), add.s(4, 4)])
 
     celery.group(add.s(1, 1), add.s(1, 2), add.s(1, 3))
+
+
+def test_backend_5_7_options(
+    backend: Backend, kv_backend: BaseKeyValueStoreBackend
+) -> None:
+    assert_type(backend.supports_result_compression, bool)
+    assert_type(backend.supports_failure_expires, bool)
+    assert_type(backend.prepare_compression("gzip"), str | None)
+    assert_type(backend.prepare_compression(None), str | None)
+    assert_type(kv_backend.chord_expires, float | None)
 
 
 def test_group_returns_group_result() -> None:
