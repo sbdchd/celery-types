@@ -60,6 +60,8 @@ class Context:
     shadow: Any
     taskset: str | None  # compat alias to group
     timelimit: tuple[int, int] | tuple[None, None] | None
+    time_limit: float | None
+    soft_time_limit: float | None
     utc: bool | None
     stamped_headers: list[str] | None
     stamps: dict[str, Any] | None

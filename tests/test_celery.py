@@ -29,6 +29,14 @@ from celery.result import (
 )
 from celery.schedules import crontab
 from celery.utils.log import ColorFormatter, LoggingProxy, get_task_logger
+from celery.utils.sysinfo import (
+    AUTO_CONCURRENCY,
+    CpuBudget,
+    available_cpu_count,
+    cgroup_cpu_quota,
+    cpu_budget,
+    is_auto_concurrency,
+)
 from celery.worker.request import Request
 from kombu import Connection, Producer
 from typing_extensions import assert_type, override
@@ -38,6 +46,7 @@ if TYPE_CHECKING:
     from weakref import WeakMethod
 
     from celery.contrib.abortable import AbortableTask
+    from celery.exceptions import CeleryWarning, DuplicateTaskNameWarning
     from celery.utils.dispatch import Signal
     from celery.worker import WorkController
     from kombu.exceptions import BatchPublishError, KombuError
@@ -887,6 +896,7 @@ def test_producer_batch(connection: Connection) -> None:
     with producer.batch(max_size=100) as batch:
         assert_type(batch.max_size, int)
         producer.publish({"hello": "world"}, routing_key="queue")
+        assert_type(batch.flush(), None)
     with producer.batch():
         producer.publish(b"payload", routing_key="queue")
 
@@ -907,6 +917,11 @@ def test_log_levels_accept_names_and_numbers(app: Celery) -> None:
     LoggingProxy(get_task_logger(__name__), logging.INFO)
 
 
+def test_task_request_time_limits(task: Task[Any, Any]) -> None:
+    assert_type(task.request.time_limit, float | None)
+    assert_type(task.request.soft_time_limit, float | None)
+
+
 def test_log_datefmt(app: Celery) -> None:
     # Celery 5.7: worker_log_datefmt / worker_task_log_datefmt
     assert_type(app.log.datefmt, str | None)
@@ -916,6 +931,12 @@ def test_log_datefmt(app: Celery) -> None:
     app.log.setup_logging_subsystem(datefmt="%H:%M:%S")
 
 
+def test_duplicate_task_name_warning(
+    warning: DuplicateTaskNameWarning,
+) -> CeleryWarning:
+    return warning
+
+
 def test_worker_pool_start_method(worker: WorkController) -> None:
     Celery(worker_pool_start_method="fork")
     Celery(worker_pool_start_method="spawn")
@@ -923,6 +944,21 @@ def test_worker_pool_start_method(worker: WorkController) -> None:
     worker.setup_defaults(pool_start_method="spawn")
     worker.setup_defaults(pool_start_method=None)
     assert_type(worker.pool_start_method, Literal["fork", "spawn"] | None)
+
+
+def test_worker_concurrency_auto(worker: WorkController) -> None:
+    Celery(worker_concurrency="auto")
+    Celery(worker_concurrency=4)
+    worker.setup_defaults(concurrency="auto")
+    assert_type(AUTO_CONCURRENCY, Literal["auto"])
+    assert_type(is_auto_concurrency(" AUTO "), bool)
+    assert_type(available_cpu_count(), int)
+    assert_type(cgroup_cpu_quota(), float | None)
+    budget = cpu_budget(use_cgroup_quota=False)
+    assert_type(budget, CpuBudget)
+    assert_type(budget.count, int)
+    assert_type(budget.available, int)
+    assert_type(budget.quota, float | None)
 
 
 def test_async_result_exists(result: AsyncResult[int], backend: Backend) -> None:

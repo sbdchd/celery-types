@@ -22,6 +22,7 @@ class _ProducerBatch:
         exc_value: BaseException | None,
         traceback: TracebackType | None,
     ) -> None: ...
+    def flush(self) -> None: ...
 
 class Producer:
     channel: Connection | StdChannel | None
