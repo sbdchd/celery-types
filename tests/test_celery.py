@@ -40,7 +40,12 @@ from celery.utils.sysinfo import (
     is_auto_concurrency,
 )
 from celery.worker.request import Request
-from kombu import Connection, Producer
+from kombu import Connection, Producer, Queue
+from kombu.transport.native_delayed_delivery import (
+    bind_queue_to_native_delayed_delivery_exchange,
+    declare_native_delayed_delivery_exchanges_and_queues,
+    level_name,
+)
 from typing_extensions import assert_type, override
 
 if TYPE_CHECKING:
@@ -977,3 +982,15 @@ def test_worker_concurrency_auto(worker: WorkController) -> None:
 def test_async_result_exists(result: AsyncResult[int], backend: Backend) -> None:
     assert_type(result.exists(), bool)
     assert_type(backend.task_result_exists("task-id"), bool)
+
+
+def test_native_delayed_delivery_prefix(connection: Connection, queue: Queue) -> None:
+    # kombu 5.7: an optional prefix namespaces the delayed exchanges and queues.
+    declare_native_delayed_delivery_exchanges_and_queues(connection, "quorum")
+    declare_native_delayed_delivery_exchanges_and_queues(
+        connection, "quorum", "my_prefix"
+    )
+    bind_queue_to_native_delayed_delivery_exchange(connection, queue, prefix=None)
+    bind_queue_to_native_delayed_delivery_exchange(connection, queue, "my_prefix")
+    assert_type(level_name(27), str)
+    assert_type(level_name(27, "my_prefix"), str)
