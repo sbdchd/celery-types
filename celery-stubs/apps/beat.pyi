@@ -24,6 +24,8 @@ class Beat:
         redirect_stdouts: bool | None = None,
         redirect_stdouts_level: str | None = None,
         quiet: bool = False,
+        remote_control: bool | None = None,
+        hostname: str | None = None,
         **kwargs: Any,
     ) -> None: ...
     def banner(self, service: BeatService) -> str: ...

@@ -124,6 +124,8 @@ class Celery(Generic[_T_Global]):
         enable_utc: bool = ...,
         timezone: str | None = ...,
         beat_schedule: dict[str, Any] | None = ...,
+        beat_enable_remote_control: bool = ...,
+        beat_remote_control_max_tick_age: float | None = ...,
         task_queues: list[kombu.Queue] | None = ...,
         task_default_queue: str = ...,
         task_default_exchange: str = ...,
