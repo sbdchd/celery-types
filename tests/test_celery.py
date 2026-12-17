@@ -12,6 +12,7 @@ import celery
 from celery import Celery, shared_task, signature
 from celery.app.log import TaskFormatter
 from celery.app.task import Task
+from celery.apps.beat import Beat
 from celery.backends.base import Backend, BaseKeyValueStoreBackend
 from celery.beat import BeatPidbox, Service
 from celery.canvas import Signature, chord
@@ -29,6 +30,7 @@ from celery.result import (
 )
 from celery.schedules import crontab
 from celery.utils.log import ColorFormatter, LoggingProxy, get_task_logger
+from celery.utils.nodenames import default_nodename
 from celery.utils.sysinfo import (
     AUTO_CONCURRENCY,
     CpuBudget,
@@ -680,6 +682,17 @@ def test_beat_service_remote_control() -> None:
     assert_type(pidbox.tick_age(), float | None)
     assert_type(pidbox.is_stale(), bool)
     assert_type(pidbox.fanout_support(), tuple[bool, Any])
+
+
+def test_beat_remote_control_options() -> None:
+    # celery 5.7: `celery beat --enable-remote-control -n NAME` passes these
+    # through to apps.beat.Beat, and the settings turn it on from config.
+    Celery(beat_enable_remote_control=True, beat_remote_control_max_tick_age=600.0)
+    Celery(beat_remote_control_max_tick_age=None)
+    Beat(app=app, remote_control=True, hostname="celerybeat@%h").run()
+    Beat(app=app, remote_control=None, hostname=None)
+    assert_type(default_nodename("host"), str)
+    assert_type(default_nodename("host", "celerybeat"), str)
 
 
 def test_abortabletask(task: AbortableTask[[], None]) -> None:
