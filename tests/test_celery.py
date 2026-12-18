@@ -994,3 +994,14 @@ def test_native_delayed_delivery_prefix(connection: Connection, queue: Queue) ->
     bind_queue_to_native_delayed_delivery_exchange(connection, queue, "my_prefix")
     assert_type(level_name(27), str)
     assert_type(level_name(27, "my_prefix"), str)
+
+
+def test_connection_callable_password(app: Celery) -> None:
+    # kombu 5.7: a callable password is called on each (re)connect, so an
+    # expiring token can be refreshed.
+    def fetch_token() -> str:
+        return "token"
+
+    conn = Connection("amqp://guest@localhost//", password=fetch_token)
+    assert_type(conn.password, str | Callable[[], str] | None)
+    app.connection(password=fetch_token)

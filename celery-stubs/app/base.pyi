@@ -770,7 +770,7 @@ class Celery(Generic[_T_Global]):
         self,
         hostname: str | None = None,
         userid: str | None = None,
-        password: str | None = None,
+        password: str | Callable[[], str] | None = None,
         virtual_host: str | None = None,
         port: int | None = None,
         ssl: bool | dict[str, Any] | None = None,
