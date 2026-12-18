@@ -4,6 +4,7 @@ import errno
 import logging
 import sys
 from collections.abc import Callable, Hashable, Mapping
+from datetime import timedelta
 from threading import Lock
 from typing import TYPE_CHECKING, Any, Literal, ParamSpec, Protocol, TypeVar
 from weakref import ReferenceType
@@ -994,3 +995,15 @@ def test_native_delayed_delivery_prefix(connection: Connection, queue: Queue) ->
     bind_queue_to_native_delayed_delivery_exchange(connection, queue, "my_prefix")
     assert_type(level_name(27), str)
     assert_type(level_name(27, "my_prefix"), str)
+
+
+def test_celery_5_7_expiry_and_retry_settings() -> None:
+    # Celery 5.7 settings: separate expiry for chord bookkeeping and for
+    # failed results, and retrying tasks whose worker process died.
+    Celery(
+        result_chord_expires=timedelta(hours=6),
+        result_failure_expires=7 * 24 * 3600,
+        task_retry_on_worker_lost=True,
+    )
+    Celery(result_chord_expires=None, result_failure_expires=0)
+    Celery(task_retry_on_worker_lost="yes")  # type: ignore[arg-type]  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type]
