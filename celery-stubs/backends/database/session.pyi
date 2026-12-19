@@ -1,9 +1,13 @@
+from collections.abc import Callable
 from typing import Any
 
 __all__ = ("SessionManager",)
 
 class SessionManager:
-    def __init__(self) -> None: ...
+    engine_callback: Callable[[Any], object] | None
+    def __init__(
+        self, engine_callback: Callable[[Any], object] | None = None
+    ) -> None: ...
     def get_engine(self, dburi: str, **kwargs: Any) -> Any: ...
     def create_session(
         self, dburi: str, short_lived_sessions: bool = False, **kwargs: Any
