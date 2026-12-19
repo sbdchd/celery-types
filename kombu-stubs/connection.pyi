@@ -61,7 +61,7 @@ class Connection:
     failover_strategies: dict[str, Callable[[Iterable[str]], Iterator[str]]]
     hostname: str | None
     userid: str | None
-    password: str | None
+    password: str | Callable[[], str] | None
     ssl: bool | dict[str, Any] | None
     login_method: str | None
     alt: list[str]
@@ -73,7 +73,7 @@ class Connection:
         self,
         hostname: str = ...,
         userid: str | None = ...,
-        password: str | None = ...,
+        password: str | Callable[[], str] | None = ...,
         virtual_host: str | None = ...,
         port: int | None = ...,
         insist: bool = ...,
@@ -191,7 +191,7 @@ class Connection:
         self,
         hostname: str,
         userid: str | None,
-        password: str | None,
+        password: str | Callable[[], str] | None,
         virtual_host: str | None,
         port: int | None,
         insist: bool,

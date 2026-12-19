@@ -1007,3 +1007,14 @@ def test_celery_5_7_expiry_and_retry_settings() -> None:
     )
     Celery(result_chord_expires=None, result_failure_expires=0)
     Celery(task_retry_on_worker_lost="yes")  # type: ignore[arg-type]  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type]
+
+
+def test_connection_callable_password(app: Celery) -> None:
+    # kombu 5.7: a callable password is called on each (re)connect, so an
+    # expiring token can be refreshed.
+    def fetch_token() -> str:
+        return "token"
+
+    conn = Connection("amqp://guest@localhost//", password=fetch_token)
+    assert_type(conn.password, str | Callable[[], str] | None)
+    app.connection(password=fetch_token)
