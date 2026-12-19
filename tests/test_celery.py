@@ -15,6 +15,7 @@ from celery.app.log import TaskFormatter
 from celery.app.task import Task
 from celery.apps.beat import Beat
 from celery.backends.base import Backend, BaseKeyValueStoreBackend
+from celery.backends.database.session import SessionManager
 from celery.beat import BeatPidbox, Service
 from celery.canvas import Signature, chord
 from celery.contrib.django.task import DjangoTask
@@ -1007,3 +1008,34 @@ def test_celery_5_7_expiry_and_retry_settings() -> None:
     )
     Celery(result_chord_expires=None, result_failure_expires=0)
     Celery(task_retry_on_worker_lost="yes")  # type: ignore[arg-type]  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type]
+
+
+def test_celery_5_7_ack_pool_log_and_engine_settings() -> None:
+    # Celery 5.7 settings that were still unchecked extra keyword arguments.
+    def register_do_connect(engine: Any) -> None: ...
+
+    Celery(
+        task_acks_on_failure=False,
+        task_acks_on_timeout=True,
+        task_repr_maxlevels=5,
+        broker_pool_acquire_timeout=120,
+        database_engine_callback=register_do_connect,
+        worker_log_datefmt="%Y-%m-%d %H:%M:%S",
+        worker_task_log_datefmt="%H:%M:%S",
+    )
+    # None is the documented default (or "no limit" for task_repr_maxlevels)
+    Celery(
+        task_acks_on_failure=None,
+        task_acks_on_timeout=None,
+        task_repr_maxlevels=None,
+        broker_pool_acquire_timeout=None,
+        database_engine_callback=None,
+        worker_log_datefmt=None,
+        worker_task_log_datefmt=None,
+    )
+    Celery(database_engine_callback="myapp.db:register_do_connect")
+    Celery(task_acks_on_failure="no")  # type: ignore[arg-type]  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type]
+    Celery(broker_pool_acquire_timeout="120")  # type: ignore[arg-type]  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type]
+
+    SessionManager()
+    SessionManager(engine_callback=register_do_connect)
