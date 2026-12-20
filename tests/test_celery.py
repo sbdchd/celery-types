@@ -1039,3 +1039,14 @@ def test_celery_5_7_ack_pool_log_and_engine_settings() -> None:
 
     SessionManager()
     SessionManager(engine_callback=register_do_connect)
+
+
+def test_connection_callable_password(app: Celery) -> None:
+    # kombu 5.7: a callable password is called on each (re)connect, so an
+    # expiring token can be refreshed.
+    def fetch_token() -> str:
+        return "token"
+
+    conn = Connection("amqp://guest@localhost//", password=fetch_token)
+    assert_type(conn.password, str | Callable[[], str] | None)
+    app.connection(password=fetch_token)
