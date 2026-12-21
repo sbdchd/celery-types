@@ -397,6 +397,15 @@ def test_backend_5_7_options(
     assert_type(kv_backend.chord_expires, float | None)
 
 
+def test_group_result_restore(app: Celery) -> None:
+    assert_type(GroupResult.restore("group-id"), GroupResult | None)
+    restored = app.GroupResult.restore("group-id")
+    assert_type(restored, GroupResult | None)
+    if restored is not None:
+        assert_type(restored, GroupResult)
+        restored.save()
+
+
 def test_group_returns_group_result() -> None:
     job = celery.group(add.s(1, 1), add.s(1, 2))
     assert_type(job.apply_async(), GroupResult)
