@@ -495,6 +495,7 @@ def test_covariant_assignment() -> None:
 
     sig: Signature[None] = foo.s()
     result: AsyncResult[None] = sig.apply_async()
+    assert_type(result.args, tuple[Any, ...] | list[Any] | None)
 
     def test_covariance(
         t: Task[[], object], s: Signature[object], r: AsyncResult[object]
