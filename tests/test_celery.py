@@ -419,6 +419,17 @@ def test_group_returns_group_result() -> None:
     result.save()
 
 
+def test_chunks_returns_group_result() -> None:
+    job = add.chunks(zip(range(100), range(100)), 10)
+    assert_type(job.apply_async(), GroupResult)
+    assert_type(job.delay(), GroupResult)
+    assert_type(job(), GroupResult)
+    assert_type(
+        celery.chunks.apply_chunks(add, zip(range(100), range(100)), 10), GroupResult
+    )
+    job.apply_async().save()
+
+
 def test_signature_args_are_writable(sig: Signature[R]) -> None:
     assert_type(sig.args, tuple[Any, ...])
     sig.args = (1, "value")
