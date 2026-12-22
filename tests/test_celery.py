@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any, Literal, ParamSpec, Protocol, TypeVar
 from weakref import ReferenceType
 
 import celery
-from celery import Celery, shared_task, signature
+from celery import Celery, bootsteps, shared_task, signature
 from celery.app.log import TaskFormatter
 from celery.app.task import Task
 from celery.apps.beat import Beat
@@ -1059,3 +1059,14 @@ def test_connection_callable_password(app: Celery) -> None:
     conn = Connection("amqp://guest@localhost//", password=fetch_token)
     assert_type(conn.password, str | Callable[[], str] | None)
     app.connection(password=fetch_token)
+
+
+def test_bootstep_requires(app: Celery) -> None:
+    class DeadlockDetection(bootsteps.StartStopStep):
+        requires = {"celery.worker.components:Timer"}  # noqa: RUF012
+
+    class ExampleStep(bootsteps.ConsumerStep):
+        requires = ("celery.worker.consumer.connection:Connection", DeadlockDetection)
+
+    app.steps["worker"].add(DeadlockDetection)
+    app.steps["consumer"].add(ExampleStep)
