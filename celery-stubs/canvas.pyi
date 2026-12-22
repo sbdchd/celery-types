@@ -1,3 +1,4 @@
+from abc import ABCMeta, abstractmethod
 from collections.abc import Callable, Iterable, Mapping
 from datetime import datetime
 from typing import (
@@ -27,6 +28,21 @@ from typing_extensions import TypeVar, override
 
 _F = TypeVar("_F", bound=Callable[..., Any])
 _R_co = TypeVar("_R_co", covariant=True, default=Any)
+
+class StampingVisitor(metaclass=ABCMeta):
+    def on_group_start(self, group: group, **headers: Any) -> dict[str, Any]: ...
+    def on_group_end(self, group: group, **headers: Any) -> None: ...
+    def on_chain_start(self, chain: _chain, **headers: Any) -> dict[str, Any]: ...
+    def on_chain_end(self, chain: _chain, **headers: Any) -> None: ...
+    @abstractmethod
+    def on_signature(self, sig: Signature[Any], **headers: Any) -> dict[str, Any]: ...
+    def on_chord_header_start(self, sig: chord, **header: Any) -> dict[str, Any]: ...
+    def on_chord_header_end(self, sig: chord, **header: Any) -> None: ...
+    def on_chord_body(self, sig: chord, **header: Any) -> dict[str, Any]: ...
+    def on_callback(
+        self, callback: Signature[Any], **header: Any
+    ) -> dict[str, Any]: ...
+    def on_errback(self, errback: Signature[Any], **header: Any) -> dict[str, Any]: ...
 
 class Signature(dict[str, Any], Generic[_R_co]):
     TYPES: dict[str, type[Signature[Any]]]  # ty: ignore[invalid-type-form]
@@ -201,13 +217,13 @@ class Signature(dict[str, Any], Generic[_R_co]):
     def flatten_links(self) -> list[Signature[Any]]: ...
     def stamp(
         self,
-        visitor: Any = ...,
+        visitor: StampingVisitor | None = ...,
         append_stamps: bool = ...,
         **headers: Any,
     ) -> Any: ...
     def stamp_links(
         self,
-        visitor: Any,
+        visitor: StampingVisitor | None,
         append_stamps: bool = ...,
         **headers: Any,
     ) -> Any: ...
@@ -639,7 +655,7 @@ class group(Signature[Any]):
     @override
     def stamp(
         self,
-        visitor: Any = ...,
+        visitor: StampingVisitor | None = ...,
         append_stamps: bool = ...,
         **headers: Any,
     ) -> Any: ...
@@ -777,7 +793,7 @@ class chord(Signature[Any]):
     @override
     def stamp(
         self,
-        visitor: Any = ...,
+        visitor: StampingVisitor | None = ...,
         append_stamps: bool = ...,
         **headers: Any,
     ) -> Any: ...
