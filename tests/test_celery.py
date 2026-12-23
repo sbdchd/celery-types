@@ -49,6 +49,7 @@ from kombu.transport.native_delayed_delivery import (
     level_name,
 )
 from typing_extensions import assert_type, override
+from vine import barrier, promise
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -1070,3 +1071,9 @@ def test_connection_callable_password(app: Celery) -> None:
     conn = Connection("amqp://guest@localhost//", password=fetch_token)
     assert_type(conn.password, str | Callable[[], str] | None)
     app.connection(password=fetch_token)
+
+
+def test_barrier_methods_return_none(callback: Callable[..., None]) -> None:
+    group = barrier()
+    assert_type(group.add(promise()), None)
+    assert_type(group.then(callback), None)
