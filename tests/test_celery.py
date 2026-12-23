@@ -620,10 +620,8 @@ def add_on_commit(x: int, y: int) -> int:
 
 
 def test_djangotask_base_methods() -> None:
-    assert_type(add_on_commit.delay_on_commit(1, 2), AsyncResult[int])
-    assert_type(
-        add_on_commit.apply_async_on_commit((1, 2), countdown=10.0), AsyncResult[int]
-    )
+    assert_type(add_on_commit.delay_on_commit(1, 2), None)
+    assert_type(add_on_commit.apply_async_on_commit((1, 2), countdown=10.0), None)
 
 
 def test_djangotask_base_bound_decorator_signature(func: Callable[P, R]) -> None:
@@ -675,10 +673,8 @@ def add_on_commit_2(x: int, y: int) -> int:
 
 
 def test_djangotask_app_methods() -> None:
-    assert_type(add_on_commit_2.delay_on_commit(1, 2), AsyncResult[int])
-    assert_type(
-        add_on_commit_2.apply_async_on_commit((1, 2), countdown=10.0), AsyncResult[int]
-    )
+    assert_type(add_on_commit_2.delay_on_commit(1, 2), None)
+    assert_type(add_on_commit_2.apply_async_on_commit((1, 2), countdown=10.0), None)
 
 
 def test_push_request(task: Task[[int, int], None]) -> None:

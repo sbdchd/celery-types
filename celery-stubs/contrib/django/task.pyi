@@ -2,7 +2,6 @@ from collections.abc import Mapping
 from datetime import datetime
 from typing import Any, TypeVar
 
-import celery.result
 import kombu
 from celery.app.task import Task
 from celery.canvas import Signature
@@ -12,9 +11,7 @@ _P = ParamSpec("_P")
 _R_co = TypeVar("_R_co", covariant=True)
 
 class DjangoTask(Task[_P, _R_co]):
-    def delay_on_commit(
-        self, *args: _P.args, **kwargs: _P.kwargs
-    ) -> celery.result.AsyncResult[_R_co]: ...
+    def delay_on_commit(self, *args: _P.args, **kwargs: _P.kwargs) -> None: ...
     def apply_async_on_commit(
         self,
         args: tuple[Any, ...] | None = ...,
@@ -43,4 +40,4 @@ class DjangoTask(Task[_P, _R_co]):
         ignore_result: bool = ...,
         time_limit: float | None = ...,
         soft_time_limit: float | None = ...,
-    ) -> celery.result.AsyncResult[_R_co]: ...
+    ) -> None: ...
