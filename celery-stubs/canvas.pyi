@@ -478,7 +478,7 @@ class chunks(Signature[Any]):
         it: Iterable[Any],
         n: int,
         app: Celery | None = ...,
-    ) -> list[Any]: ...
+    ) -> celery.result.GroupResult: ...
     @override
     def __call__(
         self,
@@ -505,7 +505,7 @@ class chunks(Signature[Any]):
         headers: dict[str, str] = ...,
         ignore_result: bool = ...,
         **options: Any,
-    ) -> Any: ...
+    ) -> celery.result.GroupResult: ...
     @override
     def apply_async(  # type: ignore[override]  # pyright: ignore[reportIncompatibleMethodOverride]
         self,
@@ -534,7 +534,11 @@ class chunks(Signature[Any]):
         headers: dict[str, str] = ...,
         ignore_result: bool = ...,
         **opts: Any,
-    ) -> celery.result.AsyncResult[Any]: ...
+    ) -> celery.result.GroupResult: ...
+    @override
+    def delay(  # type: ignore[override]  # pyright: ignore[reportIncompatibleMethodOverride]
+        self, *partial_args: Any, **partial_kwargs: Any
+    ) -> celery.result.GroupResult: ...
     def group(self) -> _group: ...
 
 class group(Signature[Any]):

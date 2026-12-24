@@ -42,7 +42,7 @@ from celery.utils.sysinfo import (
     is_auto_concurrency,
 )
 from celery.worker.request import Request
-from kombu import Connection, Producer, Queue
+from kombu import Connection, Exchange, Producer, Queue, binding
 from kombu.transport.native_delayed_delivery import (
     bind_queue_to_native_delayed_delivery_exchange,
     declare_native_delayed_delivery_exchanges_and_queues,
@@ -397,6 +397,15 @@ def test_backend_5_7_options(
     assert_type(kv_backend.chord_expires, float | None)
 
 
+def test_group_result_restore(app: Celery) -> None:
+    assert_type(GroupResult.restore("group-id"), GroupResult | None)
+    restored = app.GroupResult.restore("group-id")
+    assert_type(restored, GroupResult | None)
+    if restored is not None:
+        assert_type(restored, GroupResult)
+        restored.save()
+
+
 def test_group_returns_group_result() -> None:
     job = celery.group(add.s(1, 1), add.s(1, 2))
     assert_type(job.apply_async(), GroupResult)
@@ -408,6 +417,17 @@ def test_group_returns_group_result() -> None:
     assert_type(result.completed_count(), int)
     result.join(timeout=10)
     result.save()
+
+
+def test_chunks_returns_group_result() -> None:
+    job = add.chunks(zip(range(100), range(100)), 10)
+    assert_type(job.apply_async(), GroupResult)
+    assert_type(job.delay(), GroupResult)
+    assert_type(job(), GroupResult)
+    assert_type(
+        celery.chunks.apply_chunks(add, zip(range(100), range(100)), 10), GroupResult
+    )
+    job.apply_async().save()
 
 
 def test_signature_args_are_writable(sig: Signature[R]) -> None:
@@ -1051,3 +1071,19 @@ def test_connection_callable_password(app: Celery) -> None:
     conn = Connection("amqp://guest@localhost//", password=fetch_token)
     assert_type(conn.password, str | Callable[[], str] | None)
     app.connection(password=fetch_token)
+
+
+def test_queue_bindings() -> None:
+    media_exchange = Exchange("media", type="direct")
+    bindings = [
+        binding(media_exchange, routing_key="media.video"),
+        binding(media_exchange, routing_key="media.image"),
+    ]
+    queue = Queue("media", bindings)
+    assert_type(queue.bindings, set[binding])
+    Queue("media", tuple(bindings))
+    Queue("media", set(bindings))
+    Queue("media", bindings=queue.bindings)
+    Queue("media", media_exchange, routing_key="media.video")
+
+    Queue("media", ["media.video"])  # type: ignore[list-item]  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type]
