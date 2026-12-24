@@ -42,7 +42,7 @@ from celery.utils.sysinfo import (
     is_auto_concurrency,
 )
 from celery.worker.request import Request
-from kombu import Connection, Producer, Queue
+from kombu import Connection, Exchange, Producer, Queue, binding
 from kombu.transport.native_delayed_delivery import (
     bind_queue_to_native_delayed_delivery_exchange,
     declare_native_delayed_delivery_exchanges_and_queues,
@@ -516,6 +516,7 @@ def test_covariant_assignment() -> None:
 
     sig: Signature[None] = foo.s()
     result: AsyncResult[None] = sig.apply_async()
+    assert_type(result.args, tuple[Any, ...] | list[Any] | None)
 
     def test_covariance(
         t: Task[[], object], s: Signature[object], r: AsyncResult[object]
@@ -621,10 +622,8 @@ def add_on_commit(x: int, y: int) -> int:
 
 
 def test_djangotask_base_methods() -> None:
-    assert_type(add_on_commit.delay_on_commit(1, 2), AsyncResult[int])
-    assert_type(
-        add_on_commit.apply_async_on_commit((1, 2), countdown=10.0), AsyncResult[int]
-    )
+    assert_type(add_on_commit.delay_on_commit(1, 2), None)
+    assert_type(add_on_commit.apply_async_on_commit((1, 2), countdown=10.0), None)
 
 
 def test_djangotask_base_bound_decorator_signature(func: Callable[P, R]) -> None:
@@ -676,10 +675,8 @@ def add_on_commit_2(x: int, y: int) -> int:
 
 
 def test_djangotask_app_methods() -> None:
-    assert_type(add_on_commit_2.delay_on_commit(1, 2), AsyncResult[int])
-    assert_type(
-        add_on_commit_2.apply_async_on_commit((1, 2), countdown=10.0), AsyncResult[int]
-    )
+    assert_type(add_on_commit_2.delay_on_commit(1, 2), None)
+    assert_type(add_on_commit_2.apply_async_on_commit((1, 2), countdown=10.0), None)
 
 
 def test_push_request(task: Task[[int, int], None]) -> None:
@@ -1071,6 +1068,22 @@ def test_connection_callable_password(app: Celery) -> None:
     conn = Connection("amqp://guest@localhost//", password=fetch_token)
     assert_type(conn.password, str | Callable[[], str] | None)
     app.connection(password=fetch_token)
+
+
+def test_queue_bindings() -> None:
+    media_exchange = Exchange("media", type="direct")
+    bindings = [
+        binding(media_exchange, routing_key="media.video"),
+        binding(media_exchange, routing_key="media.image"),
+    ]
+    queue = Queue("media", bindings)
+    assert_type(queue.bindings, set[binding])
+    Queue("media", tuple(bindings))
+    Queue("media", set(bindings))
+    Queue("media", bindings=queue.bindings)
+    Queue("media", media_exchange, routing_key="media.video")
+
+    Queue("media", ["media.video"])  # type: ignore[list-item]  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type]
 
 
 def test_barrier_methods_return_none(callback: Callable[..., None]) -> None:
