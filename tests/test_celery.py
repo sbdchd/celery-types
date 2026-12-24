@@ -52,6 +52,7 @@ from kombu.transport.native_delayed_delivery import (
     level_name,
 )
 from typing_extensions import assert_type, override
+from vine import barrier, promise
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -1160,3 +1161,9 @@ def test_queue_bindings() -> None:
     Queue("media", media_exchange, routing_key="media.video")
 
     Queue("media", ["media.video"])  # type: ignore[list-item]  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type]
+
+
+def test_barrier_methods_return_none(callback: Callable[..., None]) -> None:
+    group = barrier()
+    assert_type(group.add(promise()), None)
+    assert_type(group.then(callback), None)
