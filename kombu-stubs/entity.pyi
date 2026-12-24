@@ -1,4 +1,4 @@
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any
 
 from kombu.abstract import MaybeChannelBound, Object
@@ -9,7 +9,7 @@ from typing_extensions import override
 __all__ = ("Exchange", "Queue", "binding", "maybe_delivery_mode")
 
 def _reprstr(s: str) -> str: ...
-def pretty_bindings(bindings: Sequence[binding]) -> str: ...
+def pretty_bindings(bindings: Iterable[binding]) -> str: ...
 def maybe_delivery_mode(
     v: Any, modes: Mapping[str, int] | None = ..., default: int = ...
 ) -> int | None: ...
@@ -100,16 +100,22 @@ class Queue(MaybeChannelBound):
     queue_arguments: dict[str, Any] | None
     binding_arguments: dict[str, Any] | None
     consumer_arguments: dict[str, Any] | None
-    bindings: Sequence[binding]
+    bindings: set[binding]
     on_declared: Callable[..., Any] | None
 
     def __init__(
         self,
         name: str = ...,
-        exchange: Exchange | str | None = ...,
+        # Queue("name", [binding(...), binding(...)]) is accepted too
+        exchange: Exchange
+        | str
+        | list[binding]
+        | tuple[binding, ...]
+        | set[binding]
+        | None = ...,
         routing_key: str = ...,
         channel: StdChannel | None = ...,
-        bindings: Sequence[binding] | None = ...,
+        bindings: Iterable[binding] | None = ...,
         on_declared: Callable[..., Any] | None = ...,
         **kwargs: Any,
     ) -> None: ...
