@@ -3,7 +3,8 @@ from __future__ import annotations
 import errno
 import logging
 import sys
-from collections.abc import Callable, Hashable, Mapping
+from collections.abc import Callable, Hashable, Mapping, Sequence
+from contextlib import contextmanager
 from datetime import timedelta
 from threading import Lock
 from typing import TYPE_CHECKING, Any, Literal, ParamSpec, Protocol, TypeVar
@@ -19,6 +20,7 @@ from celery.backends.database.session import SessionManager
 from celery.beat import BeatPidbox, Service
 from celery.canvas import Signature, StampingVisitor, chain, chord, group
 from celery.contrib.django.task import DjangoTask
+from celery.events.receiver import EventReceiver
 from celery.exceptions import Reject
 from celery.fixups.django import DjangoFixup, DjangoWorkerFixup
 from celery.result import (
@@ -42,7 +44,8 @@ from celery.utils.sysinfo import (
     is_auto_concurrency,
 )
 from celery.worker.request import Request
-from kombu import Connection, Exchange, Producer, Queue, binding
+from kombu import Connection, Consumer, Exchange, Producer, Queue, binding
+from kombu.mixins import ConsumerMixin
 from kombu.transport.native_delayed_delivery import (
     bind_queue_to_native_delayed_delivery_exchange,
     declare_native_delayed_delivery_exchanges_and_queues,
@@ -59,6 +62,7 @@ if TYPE_CHECKING:
     from celery.utils.dispatch import Signal
     from celery.worker import WorkController
     from kombu.exceptions import BatchPublishError, KombuError
+    from kombu.transport.base import StdChannel
 
 P = ParamSpec("P")
 R = TypeVar("R")
@@ -1094,6 +1098,52 @@ def test_connection_callable_password(app: Celery) -> None:
     conn = Connection("amqp://guest@localhost//", password=fetch_token)
     assert_type(conn.password, str | Callable[[], str] | None)
     app.connection(password=fetch_token)
+
+
+def test_consumer_mixin_generators_and_context_managers() -> None:
+    class Worker(ConsumerMixin):
+        def __init__(self, connection: Connection) -> None:
+            self.connection = connection
+
+        @override
+        def get_consumers(
+            self, Consumer: Callable[..., Consumer], channel: StdChannel
+        ) -> list[Consumer]:
+            return [Consumer(queues=[Queue("tasks")])]
+
+        @override
+        @contextmanager
+        def extra_context(
+            self, connection: Connection, channel: StdChannel
+        ) -> Iterator[None]:
+            with super().extra_context(connection, channel):
+                yield
+
+    worker = Worker(Connection("memory://"))
+    for event in worker.consume(limit=1, timeout=1):
+        assert_type(event, None)
+    with worker.establish_connection() as connection:
+        assert_type(connection, Connection)
+    with worker.consumer_context() as (connection, _channel, consumers):
+        assert_type(connection, Connection)
+        assert_type(consumers, Sequence[Consumer])
+    with worker.Consumer() as (connection, _channel, consumers):
+        assert_type(connection, Connection)
+        assert_type(consumers, Sequence[Consumer])
+
+
+def test_event_receiver_consume(app: Celery) -> None:
+    with app.connection_for_read() as connection:
+        receiver = EventReceiver(connection, handlers={"*": print}, app=app)
+        for event in receiver.consume(limit=1, timeout=1):
+            assert_type(event, None)
+        for event in receiver.itercapture(limit=1, timeout=1):
+            assert_type(event, None)
+        with receiver.establish_connection() as conn:
+            assert_type(conn, Connection)
+        with receiver.consumer_context(wakeup=False) as (conn, _channel, consumers):
+            assert_type(conn, Connection)
+            assert_type(consumers, list[Consumer])
 
 
 def test_queue_bindings() -> None:
