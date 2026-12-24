@@ -11,14 +11,14 @@ from typing import TYPE_CHECKING, Any, Literal, ParamSpec, Protocol, TypeVar
 from weakref import ReferenceType
 
 import celery
-from celery import Celery, shared_task, signature
+from celery import Celery, bootsteps, shared_task, signature
 from celery.app.log import TaskFormatter
 from celery.app.task import Task
 from celery.apps.beat import Beat
 from celery.backends.base import Backend, BaseKeyValueStoreBackend
 from celery.backends.database.session import SessionManager
 from celery.beat import BeatPidbox, Service
-from celery.canvas import Signature, chord
+from celery.canvas import Signature, StampingVisitor, chain, chord, group
 from celery.contrib.django.task import DjangoTask
 from celery.events.receiver import EventReceiver
 from celery.exceptions import Reject
@@ -478,6 +478,22 @@ def test_signature_set_checks_known_option_types(sig: Signature[int]) -> None:
     # Custom options must not weaken the types of known options such as countdown.
     # This call must fail; unused-ignore checks flag it if it starts passing.
     sig.set(countdown="soon", label="example")  # type: ignore[arg-type]  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type]
+
+
+def test_stamping_visitor(sig: Signature[Any]) -> None:
+    class MonitoringIdVisitor(StampingVisitor):
+        @override
+        def on_signature(self, sig: Signature[Any], **headers: Any) -> dict[str, Any]:
+            return {"monitoring_id": "1", "stamped_headers": ["monitoring_id"]}
+
+    visitor = MonitoringIdVisitor()
+    sig.stamp(visitor=visitor)
+    group(sig, sig).stamp(visitor)
+    chain(sig, sig).stamp(visitor, append_stamps=True)
+    chord([sig], sig).stamp(visitor)
+    sig.stamp(stamp="your_custom_stamp")
+
+    sig.stamp(visitor="monitoring_id")  # type: ignore[arg-type]  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type]
 
 
 def test_celery_signals() -> None:
@@ -1000,6 +1016,17 @@ def test_worker_concurrency_auto(worker: WorkController) -> None:
     assert_type(budget.count, int)
     assert_type(budget.available, int)
     assert_type(budget.quota, float | None)
+
+
+def test_bootstep_requires(app: Celery) -> None:
+    class DeadlockDetection(bootsteps.StartStopStep):
+        requires = {"celery.worker.components:Timer"}  # noqa: RUF012
+
+    class ExampleStep(bootsteps.ConsumerStep):
+        requires = ("celery.worker.consumer.connection:Connection", DeadlockDetection)
+
+    app.steps["worker"].add(DeadlockDetection)
+    app.steps["consumer"].add(ExampleStep)
 
 
 def test_async_result_exists(result: AsyncResult[int], backend: Backend) -> None:
