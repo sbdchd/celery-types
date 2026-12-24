@@ -104,6 +104,7 @@ class Celery(Generic[_T_Global]):
         autofinalize: bool = True,
         namespace: str | None = None,
         strict_typing: bool = True,
+        config_source_silent: bool = False,
         *,
         # Config kwargs that can be passed directly (captured by **kwargs at runtime)
         imports: list[str] | tuple[str, ...] | None = ...,

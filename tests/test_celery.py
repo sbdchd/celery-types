@@ -16,6 +16,7 @@ from celery.app.task import Task
 from celery.apps.beat import Beat
 from celery.backends.base import Backend, BaseKeyValueStoreBackend
 from celery.backends.database.session import SessionManager
+from celery.backends.redis import RedisBackend
 from celery.beat import BeatPidbox, Service
 from celery.canvas import Signature, chord
 from celery.contrib.django.task import DjangoTask
@@ -42,6 +43,14 @@ from celery.utils.sysinfo import (
     is_auto_concurrency,
 )
 from celery.worker.request import Request
+from celery.worker.state import (
+    merge_revoked,
+    revoked,
+    scheduled_requests,
+    task_ready,
+    task_reserved,
+    task_scheduled,
+)
 from kombu import Connection, Exchange, Producer, Queue, binding
 from kombu.transport.native_delayed_delivery import (
     bind_queue_to_native_delayed_delivery_exchange,
@@ -1083,3 +1092,34 @@ def test_queue_bindings() -> None:
     Queue("media", media_exchange, routing_key="media.video")
 
     Queue("media", ["media.video"])  # type: ignore[list-item]  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type]
+
+
+def test_celery_5_7_scheduled_requests() -> None:
+    # Celery 5.7 tracks requests that wait for their ETA/countdown.
+    request = object()
+    task_scheduled(request)
+    assert_type(request in scheduled_requests, bool)
+    task_reserved(request, discard_scheduled_request=scheduled_requests.discard)
+    task_ready(request, discard_scheduled_request=scheduled_requests.discard)
+
+
+def test_celery_5_7_merge_revoked() -> None:
+    merge_revoked(["task-id"])
+    merge_revoked({"task-id": 1.5})
+    merge_revoked(revoked)
+
+
+def test_celery_5_7_config_source_silent() -> None:
+    Celery(config_source="celeryconfig", config_source_silent=True)
+    Celery(config_source_silent="yes")  # type: ignore[arg-type]  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type]
+
+
+def test_celery_5_7_chord_header_delay(app: Celery) -> None:
+    header = celery.group(add.s(1, 2))
+    chord(header, app=app).run(header, add.s(3), (), header_delay={"countdown": 10})
+
+
+def test_celery_5_7_redis_backend_set_expires(app: Celery) -> None:
+    backend = RedisBackend(app=app)
+    backend.set("key", "value", expires=60)
+    backend.set("key", "value", max_retries=3)
