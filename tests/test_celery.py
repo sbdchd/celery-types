@@ -17,7 +17,7 @@ from celery.apps.beat import Beat
 from celery.backends.base import Backend, BaseKeyValueStoreBackend
 from celery.backends.database.session import SessionManager
 from celery.beat import BeatPidbox, Service
-from celery.canvas import Signature, chord
+from celery.canvas import Signature, StampingVisitor, chain, chord, group
 from celery.contrib.django.task import DjangoTask
 from celery.exceptions import Reject
 from celery.fixups.django import DjangoFixup, DjangoWorkerFixup
@@ -474,6 +474,22 @@ def test_signature_set_checks_known_option_types(sig: Signature[int]) -> None:
     # Custom options must not weaken the types of known options such as countdown.
     # This call must fail; unused-ignore checks flag it if it starts passing.
     sig.set(countdown="soon", label="example")  # type: ignore[arg-type]  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type]
+
+
+def test_stamping_visitor(sig: Signature[Any]) -> None:
+    class MonitoringIdVisitor(StampingVisitor):
+        @override
+        def on_signature(self, sig: Signature[Any], **headers: Any) -> dict[str, Any]:
+            return {"monitoring_id": "1", "stamped_headers": ["monitoring_id"]}
+
+    visitor = MonitoringIdVisitor()
+    sig.stamp(visitor=visitor)
+    group(sig, sig).stamp(visitor)
+    chain(sig, sig).stamp(visitor, append_stamps=True)
+    chord([sig], sig).stamp(visitor)
+    sig.stamp(stamp="your_custom_stamp")
+
+    sig.stamp(visitor="monitoring_id")  # type: ignore[arg-type]  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type]
 
 
 def test_celery_signals() -> None:
