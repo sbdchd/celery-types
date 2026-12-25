@@ -719,6 +719,7 @@ class chord(Signature[Any]):
         eager: bool = ...,
         task_id: str | None = ...,
         kwargs: dict[str, Any] | None = ...,
+        header_delay: Mapping[str, Any] | None = ...,
         *,
         # options (passed through to apply_async)
         producer: kombu.Producer | None = ...,
