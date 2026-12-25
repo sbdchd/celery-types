@@ -45,6 +45,7 @@ class AppPickler:
         control: Any,  # noqa: F811
         accept_magic_kwargs: bool,
         config_source: Any | None = None,
+        config_source_silent: bool = False,
     ) -> dict[str, Any]: ...
     def construct(self, cls: type[Celery], **kwargs: Any) -> Celery: ...
     def prepare(self, app: Celery, **kwargs: Any) -> dict[str, Any]: ...
@@ -143,7 +144,7 @@ def shared_task(
     abstract: bool = ...,
     queue: str = ...,
     pydantic: bool = ...,
-) -> Callable[[Callable[Concatenate[Task[_P, _R], _P], _R]], Task[_P, _R]]: ...
+) -> Callable[[Callable[Concatenate[Task[Any, Any], _P], _R]], Task[_P, _R]]: ...
 @overload
 def shared_task(
     *,
