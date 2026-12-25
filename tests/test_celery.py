@@ -168,6 +168,15 @@ def test_task_decorator_signature(func: Callable[P, R]) -> None:
     assert_type(signature_passthrough, Task[P, R])
 
 
+def test_bound_shared_task_decorator_signature() -> None:
+    @shared_task(bind=True, name="add")
+    def add(self: Task[Any, Any], x: int, *, y: int) -> int:
+        return x + y
+
+    assert_type(add.delay(1, y=2), AsyncResult[int])
+    add.delay("1", y=2)  # type: ignore[arg-type]  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type]
+
+
 def test_bound_task_decorator_signature(func: Callable[P, R]) -> None:
     """
     The bound task creation decorator creates a new task with a function
