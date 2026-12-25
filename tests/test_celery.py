@@ -349,6 +349,15 @@ def test_task_request_class() -> None:
     CustomRequestTask()
 
 
+def test_celery_set_task_class() -> None:
+    class BaseTask(Task[Any, Any]):
+        pass
+
+    custom_app = Celery()
+    custom_app.Task = BaseTask
+    custom_app.Task = int  # type: ignore[assignment]  # pyright: ignore[reportAttributeAccessIssue]  # ty: ignore[invalid-assignment]
+
+
 def test_celery_register_task() -> None:
     bar = app_2.register_task(MyTask())
     bar.foo()
