@@ -551,6 +551,16 @@ def test_link() -> None:
     foo.s().apply(link=[bar.s(), baz.s()], link_error=[bar.s(), baz.s()])
 
 
+def test_apply_async_list_args(task: Task[[int, int], int]) -> None:
+    assert_type(task.apply_async([1, 2], countdown=10), AsyncResult[int])
+    task.apply_async(args=[1, 2], argsrepr="(<x>, <y>)", kwargsrepr="{}")
+    task.apply([1, 2])
+    task.s().apply_async([1, 2])
+    (task.s() | task.s(1)).apply_async([1, 2])
+    # Celery raises TypeError unless args is a list or a tuple.
+    task.apply_async("12")  # type: ignore[arg-type]  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type]
+
+
 def run_chord() -> AsyncResult[Any]:
     @app.task()
     def foo() -> None:

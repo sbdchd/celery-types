@@ -140,7 +140,7 @@ class Task(Generic[_P, _R_co]):
     ) -> celery.result.AsyncResult[_R_co]: ...
     def apply_async(
         self,
-        args: tuple[Any, ...] | None = ...,
+        args: list[Any] | tuple[Any, ...] | None = ...,
         kwargs: dict[str, Any] | None = ...,
         task_id: str | None = ...,
         producer: kombu.Producer | None = ...,
@@ -166,6 +166,8 @@ class Task(Generic[_P, _R_co]):
         ignore_result: bool = ...,
         time_limit: float | None = ...,
         soft_time_limit: float | None = ...,
+        argsrepr: str = ...,
+        kwargsrepr: str = ...,
     ) -> celery.result.AsyncResult[_R_co]: ...
     def shadow_name(
         self, args: tuple[Any, ...], kwargs: dict[str, Any], options: dict[str, Any]
@@ -173,7 +175,7 @@ class Task(Generic[_P, _R_co]):
     def signature_from_request(
         self,
         request: Context | None = ...,
-        args: tuple[Any, ...] | None = ...,
+        args: list[Any] | tuple[Any, ...] | None = ...,
         kwargs: dict[str, Any] | None = ...,
         queue: str | None = ...,
         **extra_options: Any,
@@ -181,7 +183,7 @@ class Task(Generic[_P, _R_co]):
     subtask_from_request = signature_from_request
     def retry(
         self,
-        args: tuple[Any, ...] | None = ...,
+        args: list[Any] | tuple[Any, ...] | None = ...,
         kwargs: dict[str, Any] | None = ...,
         exc: Exception | None = ...,
         throw: bool = ...,
@@ -213,7 +215,7 @@ class Task(Generic[_P, _R_co]):
     ) -> Retry: ...
     def apply(
         self,
-        args: tuple[Any, ...] | None = ...,
+        args: list[Any] | tuple[Any, ...] | None = ...,
         kwargs: dict[str, Any] | None = ...,
         link: Signature[Any] | list[Signature[Any]] | None = ...,
         link_error: Signature[Any] | list[Signature[Any]] | None = ...,
@@ -241,7 +243,7 @@ class Task(Generic[_P, _R_co]):
     ) -> celery.result.AsyncResult[_R_co]: ...
     def signature(
         self,
-        args: tuple[Any, ...] | None = ...,
+        args: list[Any] | tuple[Any, ...] | None = ...,
         kwargs: dict[str, Any] | None = ...,
         *,
         # Signature options
@@ -272,7 +274,7 @@ class Task(Generic[_P, _R_co]):
     ) -> Signature[_R_co]: ...
     def subtask(
         self,
-        args: tuple[Any, ...] | None = ...,
+        args: list[Any] | tuple[Any, ...] | None = ...,
         kwargs: dict[str, Any] | None = ...,
         *,
         # Signature options

@@ -42,7 +42,7 @@ class Signature(dict[str, Any], Generic[_R_co]):
     def __init__(
         self,
         task: Task[Any, _R_co] | str | None = ...,
-        args: tuple[Any, ...] | None = ...,
+        args: list[Any] | tuple[Any, ...] | None = ...,
         kwargs: dict[str, Any] | None = ...,
         options: dict[str, Any] | None = ...,
         type: Any | None = ...,
@@ -78,7 +78,7 @@ class Signature(dict[str, Any], Generic[_R_co]):
     ) -> celery.result.AsyncResult[_R_co]: ...
     def apply(
         self,
-        args: tuple[Any, ...] | None = ...,
+        args: list[Any] | tuple[Any, ...] | None = ...,
         kwargs: dict[str, Any] | None = ...,
         *,
         # options (passed through to Task.apply)
@@ -95,7 +95,7 @@ class Signature(dict[str, Any], Generic[_R_co]):
     ) -> EagerResult[_R_co]: ...
     def apply_async(
         self,
-        args: tuple[Any, ...] | None = ...,
+        args: list[Any] | tuple[Any, ...] | None = ...,
         kwargs: dict[str, Any] | None = ...,
         route_name: str | None = ...,
         *,
@@ -124,7 +124,7 @@ class Signature(dict[str, Any], Generic[_R_co]):
     ) -> celery.result.AsyncResult[_R_co]: ...
     def clone(
         self,
-        args: tuple[Any, ...] | None = ...,
+        args: list[Any] | tuple[Any, ...] | None = ...,
         kwargs: dict[str, Any] | None = ...,
         *,
         # **ex expanded
@@ -161,7 +161,7 @@ class Signature(dict[str, Any], Generic[_R_co]):
     ) -> celery.result.AsyncResult[_R_co]: ...
     def replace(
         self,
-        args: tuple[Any, ...] | None = ...,
+        args: list[Any] | tuple[Any, ...] | None = ...,
         kwargs: dict[str, Any] | None = ...,
         options: dict[str, Any] | None = ...,
     ) -> Signature[_R_co]: ...
@@ -289,7 +289,7 @@ class _chain(Signature[Any]):
     @override
     def apply_async(  # type: ignore[override]  # pyright: ignore[reportIncompatibleMethodOverride]
         self,
-        args: tuple[Any, ...] | None = ...,
+        args: list[Any] | tuple[Any, ...] | None = ...,
         kwargs: dict[str, Any] | None = ...,
         *,
         # options (passed through to Signature.apply_async)
@@ -333,7 +333,7 @@ class _chain(Signature[Any]):
     ) -> tuple[Any, ...]: ...
     def run(
         self,
-        args: tuple[Any, ...] | None = None,
+        args: list[Any] | tuple[Any, ...] | None = None,
         kwargs: dict[str, Any] | None = None,
         group_id: str | None = None,
         chord: chord | None = None,
@@ -376,7 +376,7 @@ class _basemap(Signature[Any]):
         it: Iterable[Any],
         *,
         # Signature extras
-        args: tuple[Any, ...] | None = ...,
+        args: list[Any] | tuple[Any, ...] | None = ...,
         kwargs: dict[str, Any] | None = ...,
         options: dict[str, Any] | None = ...,
         type: Any | None = ...,
@@ -406,7 +406,7 @@ class _basemap(Signature[Any]):
     @override
     def apply_async(  # type: ignore[override]  # pyright: ignore[reportIncompatibleMethodOverride]
         self,
-        args: tuple[Any, ...] | None = ...,
+        args: list[Any] | tuple[Any, ...] | None = ...,
         kwargs: dict[str, Any] | None = ...,
         *,
         # options (passed through to Signature.apply_async)
@@ -444,7 +444,7 @@ class chunks(Signature[Any]):
         n: int,
         *,
         # Signature extras
-        args: tuple[Any, ...] | None = ...,
+        args: list[Any] | tuple[Any, ...] | None = ...,
         kwargs: dict[str, Any] | None = ...,
         options: dict[str, Any] | None = ...,
         type: Any | None = ...,
@@ -509,7 +509,7 @@ class chunks(Signature[Any]):
     @override
     def apply_async(  # type: ignore[override]  # pyright: ignore[reportIncompatibleMethodOverride]
         self,
-        args: tuple[Any, ...] | None = ...,
+        args: list[Any] | tuple[Any, ...] | None = ...,
         kwargs: dict[str, Any] | None = ...,
         *,
         # options (passed through to Signature.apply_async)
@@ -551,7 +551,7 @@ class group(Signature[Any]):
         | Iterable[Signature[Any]]
         | Signature[Any],
         # Signature extras
-        args: tuple[Any, ...] | None = ...,
+        args: list[Any] | tuple[Any, ...] | None = ...,
         kwargs: dict[str, Any] | None = ...,
         options: dict[str, Any] | None = ...,
         type: Any | None = ...,
@@ -585,7 +585,7 @@ class group(Signature[Any]):
     @override
     def apply_async(  # type: ignore[override]  # pyright: ignore[reportIncompatibleMethodOverride]
         self,
-        args: tuple[Any, ...] | None = ...,
+        args: list[Any] | tuple[Any, ...] | None = ...,
         kwargs: dict[str, Any] | None = ...,
         add_to_parent: bool = ...,
         producer: kombu.Producer | None = ...,
@@ -622,7 +622,7 @@ class group(Signature[Any]):
     @override
     def apply(  # type: ignore[override]  # pyright: ignore[reportIncompatibleMethodOverride]
         self,
-        args: tuple[Any, ...] | None = ...,
+        args: list[Any] | tuple[Any, ...] | None = ...,
         kwargs: dict[str, Any] | None = ...,
         **options: Any,
     ) -> celery.result.GroupResult: ...
@@ -662,7 +662,7 @@ class chord(Signature[Any]):
         header: Any,
         body: Any | None = ...,
         task: str = ...,
-        args: tuple[Any, ...] | None = ...,
+        args: list[Any] | tuple[Any, ...] | None = ...,
         kwargs: dict[str, Any] | None = ...,
         app: Celery | None = ...,
         *,
@@ -729,7 +729,7 @@ class chord(Signature[Any]):
     @override
     def apply(
         self,
-        args: tuple[Any, ...] | None = ...,
+        args: list[Any] | tuple[Any, ...] | None = ...,
         kwargs: dict[str, Any] | None = ...,
         propagate: bool = ...,
         body: Signature[Any] | None = ...,
@@ -749,7 +749,7 @@ class chord(Signature[Any]):
     @override
     def apply_async(  # type: ignore[override]  # pyright: ignore[reportIncompatibleMethodOverride]
         self,
-        args: tuple[Any, ...] | None = ...,
+        args: list[Any] | tuple[Any, ...] | None = ...,
         kwargs: dict[str, Any] | None = ...,
         task_id: str | None = ...,
         producer: kombu.Producer | None = ...,
