@@ -962,6 +962,18 @@ def test_task_request_time_limits(task: Task[Any, Any]) -> None:
     assert_type(task.request.soft_time_limit, float | None)
 
 
+def test_settings_assignment(app: Celery) -> None:
+    app.conf.broker_url = "redis://localhost:6379/0"
+    app.conf.broker_url = ["amqp://host1//", "amqp://host2//"]
+    app.conf.broker_read_url = "amqp://user:pass@broker.example.com:56721"
+    app.conf.broker_write_url = "amqp://user:pass@broker.example.com:56722"
+    app.conf.result_backend = "redis://localhost:6379/0"
+    app.conf.task_default_exchange = "tasks"
+    app.conf.task_default_routing_key = "task.default"
+    app.conf.timezone = "Europe/London"
+    app.conf.timezone = 1  # type: ignore[assignment]  # pyright: ignore[reportAttributeAccessIssue]  # ty: ignore[invalid-assignment]
+
+
 def test_log_datefmt(app: Celery) -> None:
     # Celery 5.7: worker_log_datefmt / worker_task_log_datefmt
     assert_type(app.log.datefmt, str | None)
