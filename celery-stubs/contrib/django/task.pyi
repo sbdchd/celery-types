@@ -14,7 +14,7 @@ class DjangoTask(Task[_P, _R_co]):
     def delay_on_commit(self, *args: _P.args, **kwargs: _P.kwargs) -> None: ...
     def apply_async_on_commit(
         self,
-        args: tuple[Any, ...] | None = ...,
+        args: list[Any] | tuple[Any, ...] | None = ...,
         kwargs: dict[str, Any] | None = ...,
         task_id: str | None = ...,
         producer: kombu.Producer | None = ...,
@@ -40,4 +40,6 @@ class DjangoTask(Task[_P, _R_co]):
         ignore_result: bool = ...,
         time_limit: float | None = ...,
         soft_time_limit: float | None = ...,
+        argsrepr: str = ...,
+        kwargsrepr: str = ...,
     ) -> None: ...
