@@ -1,3 +1,4 @@
+from collections.abc import Collection
 from typing import Any, ClassVar
 
 __all__ = ("Blueprint", "ConsumerStep", "StartStopStep", "Step")
@@ -70,14 +71,14 @@ class Blueprint:
 
 class StepType(type):
     name: ClassVar[str | None]
-    requires: tuple[type[Step] | str, ...] | None
+    requires: Collection[type[Step] | str] | None
     def __new__(cls, name: Any, bases: Any, attrs: Any) -> Any: ...
 
 class Step(metaclass=StepType):
     name: ClassVar[str | None]
     label: ClassVar[str | None]
     conditional: bool
-    requires: tuple[type[Step] | str, ...]
+    requires: Collection[type[Step] | str]
     last: bool
     enabled: bool
     def __init__(self, parent: Any, **kwargs: Any) -> None: ...
