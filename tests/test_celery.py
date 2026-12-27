@@ -10,6 +10,7 @@ from threading import Lock
 from typing import TYPE_CHECKING, Any, Literal, ParamSpec, Protocol, TypeVar
 from weakref import ReferenceType
 
+import amqp.protocol
 import celery
 from celery import Celery, bootsteps, shared_task, signature
 from celery.app.log import TaskFormatter
@@ -1210,6 +1211,17 @@ def test_queue_bindings() -> None:
     Queue("media", media_exchange, routing_key="media.video")
 
     Queue("media", ["media.video"])  # type: ignore[list-item]  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type]
+
+
+def test_queue_declare_result(queue: Queue) -> None:
+    result = queue.queue_declare(passive=True)
+    assert_type(result, amqp.protocol.queue_declare_ok_t)
+    assert_type(result.message_count, int)
+    _name, messages, _consumers = result
+    assert_type(messages, int)
+    assert_type(
+        queue.queue_declare(nowait=True), amqp.protocol.queue_declare_ok_t | None
+    )
 
 
 def test_barrier_methods_return_none(callback: Callable[..., None]) -> None:
