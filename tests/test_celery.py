@@ -8,9 +8,10 @@ from contextlib import contextmanager
 from datetime import timedelta
 from threading import Lock
 from typing import TYPE_CHECKING, Any, Literal, ParamSpec, Protocol, TypeVar
-from weakref import ReferenceType
+from weakref import ReferenceType, WeakSet
 
 import celery
+import celery.events.state
 from celery import Celery, bootsteps, shared_task, signature
 from celery.app.log import TaskFormatter
 from celery.app.task import Task
@@ -878,6 +879,20 @@ def test_django_worker_fixup(worker_fixup: DjangoWorkerFixup) -> None:
     worker_fixup.validate_models()
     worker_fixup.close_database()
     worker_fixup.close_cache()
+
+
+def test_event_state_workers_and_tasks(state: celery.events.state.State) -> None:
+    for hostname, worker in state.workers.items():
+        assert_type(hostname, str)
+        assert_type(worker, celery.events.state.Worker)
+    assert_type(state.tasks.get("uuid"), celery.events.state.Task | None)
+    assert_type(
+        state.tasks_by_type["proj.tasks.add"], WeakSet[celery.events.state.Task]
+    )
+    assert_type(
+        state.tasks_by_worker["worker1.example.com"], WeakSet[celery.events.state.Task]
+    )
+    state.tasks_by_type("proj.tasks.add", limit=10)
 
 
 def test_signal_dispatch_ids(
