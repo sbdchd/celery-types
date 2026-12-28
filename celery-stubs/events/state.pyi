@@ -1,11 +1,16 @@
-from collections.abc import Callable, Iterator
+from collections import defaultdict
+from collections.abc import Callable, Iterator, MutableMapping
 from datetime import datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, TypeVar
+from weakref import WeakSet
 
 from kombu.utils.objects import cached_property
 
 __all__ = ("State", "Task", "Worker", "heartbeat_expires")
+
+_KT = TypeVar("_KT")
+_VT = TypeVar("_VT")
 
 def heartbeat_expires(
     timestamp: float,
@@ -130,12 +135,25 @@ class Worker:
 _Task = Task
 _Worker = Worker
 
+class CallableDefaultdict(defaultdict[_KT, _VT]):
+    fun: Callable[..., Any]
+    def __init__(self, fun: Callable[..., Any], *args: Any, **kwargs: Any) -> None: ...
+    def __call__(self, *args: Any, **kwargs: Any) -> Any: ...
+
 class State:
     event_count: int
     task_count: int
     heap_multiplier: int
     max_workers_in_memory: int
     max_tasks_in_memory: int
+    event_callback: Callable[..., Any] | None
+    on_node_join: Callable[..., Any] | None
+    on_node_leave: Callable[..., Any] | None
+    handlers: dict[str, Callable[..., Any]]
+    workers: MutableMapping[str, _Worker]
+    tasks: MutableMapping[str, _Task]
+    tasks_by_type: CallableDefaultdict[str, WeakSet[_Task]]
+    tasks_by_worker: CallableDefaultdict[str, WeakSet[_Task]]
 
     Task: type[_Task]
     Worker: type[_Worker]
