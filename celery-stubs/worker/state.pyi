@@ -1,4 +1,4 @@
-from collections.abc import Callable, MutableSet
+from collections.abc import Callable, Container, Iterable, MutableSet
 from types import ModuleType
 from typing import Any
 
@@ -9,11 +9,14 @@ __all__ = (
     "Persistent",
     "active_requests",
     "maybe_shutdown",
+    "merge_revoked",
     "reserved_requests",
     "revoked",
+    "scheduled_requests",
     "task_accepted",
     "task_ready",
     "task_reserved",
+    "task_scheduled",
     "total_count",
 )
 
@@ -44,6 +47,7 @@ revoked: LimitedSet
 revoked_stamps: dict[str, set[str]]
 active_requests: MutableSet[Any]
 reserved_requests: MutableSet[Any]
+scheduled_requests: MutableSet[Any]
 successful_requests: LimitedSet
 requests: dict[str, Any]
 total_count: dict[str, int]
@@ -54,6 +58,7 @@ should_terminate: None
 
 def maybe_shutdown() -> None: ...
 def reset_state() -> None: ...
+def merge_revoked(task_ids: Iterable[str]) -> None: ...
 def task_accepted(
     request: Any,
     _all_total_count: list[int] | None = None,
@@ -65,6 +70,14 @@ def task_reserved(
     request: Any,
     add_request: Callable[..., Any] = ...,
     add_reserved_request: Callable[..., Any] = ...,
+    discard_scheduled_request: Callable[..., Any] = ...,
+) -> None: ...
+def task_scheduled(
+    request: Any,
+    add_request: Callable[..., Any] = ...,
+    add_scheduled_request: Callable[..., Any] = ...,
+    all_reserved_requests: Container[Any] = ...,
+    all_active_requests: Container[Any] = ...,
 ) -> None: ...
 def task_ready(
     request: Any,
@@ -72,4 +85,5 @@ def task_ready(
     remove_request: Callable[..., Any] = ...,
     discard_active_request: Callable[..., Any] = ...,
     discard_reserved_request: Callable[..., Any] = ...,
+    discard_scheduled_request: Callable[..., Any] = ...,
 ) -> None: ...

@@ -10,6 +10,7 @@ from threading import Lock
 from typing import TYPE_CHECKING, Any, Literal, ParamSpec, Protocol, TypeVar
 from weakref import ReferenceType, WeakSet
 
+import amqp.protocol
 import celery
 import celery.events.state
 from celery import Celery, bootsteps, shared_task, signature
@@ -18,6 +19,7 @@ from celery.app.task import Task
 from celery.apps.beat import Beat
 from celery.backends.base import Backend, BaseKeyValueStoreBackend
 from celery.backends.database.session import SessionManager
+from celery.backends.redis import RedisBackend
 from celery.beat import BeatPidbox, Service
 from celery.canvas import Signature, StampingVisitor, chain, chord, group
 from celery.contrib.django.task import DjangoTask
@@ -45,6 +47,14 @@ from celery.utils.sysinfo import (
     is_auto_concurrency,
 )
 from celery.worker.request import Request
+from celery.worker.state import (
+    merge_revoked,
+    revoked,
+    scheduled_requests,
+    task_ready,
+    task_reserved,
+    task_scheduled,
+)
 from kombu import Connection, Consumer, Exchange, Producer, Queue, binding
 from kombu.mixins import ConsumerMixin
 from kombu.transport.native_delayed_delivery import (
@@ -158,6 +168,15 @@ def test_task_decorator_signature(func: Callable[P, R]) -> None:
         return func(*args, **kwargs)
 
     assert_type(signature_passthrough, Task[P, R])
+
+
+def test_bound_shared_task_decorator_signature() -> None:
+    @shared_task(bind=True, name="add")
+    def add(self: Task[Any, Any], x: int, *, y: int) -> int:
+        return x + y
+
+    assert_type(add.delay(1, y=2), AsyncResult[int])
+    add.delay("1", y=2)  # type: ignore[arg-type]  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type]
 
 
 def test_bound_task_decorator_signature(func: Callable[P, R]) -> None:
@@ -353,6 +372,15 @@ def test_task_request_class() -> None:
 
     assert_type(Task[Any, Any].Request, str | type[Request])
     CustomRequestTask()
+
+
+def test_celery_set_task_class() -> None:
+    class BaseTask(Task[Any, Any]):
+        pass
+
+    custom_app = Celery()
+    custom_app.Task = BaseTask
+    custom_app.Task = int  # type: ignore[assignment]  # pyright: ignore[reportAttributeAccessIssue]  # ty: ignore[invalid-assignment]
 
 
 def test_celery_register_task() -> None:
@@ -571,6 +599,16 @@ def test_link() -> None:
 
     foo.s().apply_async(link=[bar.s(), baz.s()], link_error=[bar.s(), baz.s()])
     foo.s().apply(link=[bar.s(), baz.s()], link_error=[bar.s(), baz.s()])
+
+
+def test_apply_async_list_args(task: Task[[int, int], int]) -> None:
+    assert_type(task.apply_async([1, 2], countdown=10), AsyncResult[int])
+    task.apply_async(args=[1, 2], argsrepr="(<x>, <y>)", kwargsrepr="{}")
+    task.apply([1, 2])
+    task.s().apply_async([1, 2])
+    (task.s() | task.s(1)).apply_async([1, 2])
+    # Celery raises TypeError unless args is a list or a tuple.
+    task.apply_async("12")  # type: ignore[arg-type]  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type]
 
 
 def run_chord() -> AsyncResult[Any]:
@@ -995,6 +1033,18 @@ def test_task_request_time_limits(task: Task[Any, Any]) -> None:
     assert_type(task.request.soft_time_limit, float | None)
 
 
+def test_settings_assignment(app: Celery) -> None:
+    app.conf.broker_url = "redis://localhost:6379/0"
+    app.conf.broker_url = ["amqp://host1//", "amqp://host2//"]
+    app.conf.broker_read_url = "amqp://user:pass@broker.example.com:56721"
+    app.conf.broker_write_url = "amqp://user:pass@broker.example.com:56722"
+    app.conf.result_backend = "redis://localhost:6379/0"
+    app.conf.task_default_exchange = "tasks"
+    app.conf.task_default_routing_key = "task.default"
+    app.conf.timezone = "Europe/London"
+    app.conf.timezone = 1  # type: ignore[assignment]  # pyright: ignore[reportAttributeAccessIssue]  # ty: ignore[invalid-assignment]
+
+
 def test_log_datefmt(app: Celery) -> None:
     # Celery 5.7: worker_log_datefmt / worker_task_log_datefmt
     assert_type(app.log.datefmt, str | None)
@@ -1178,7 +1228,49 @@ def test_queue_bindings() -> None:
     Queue("media", ["media.video"])  # type: ignore[list-item]  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type]
 
 
+def test_queue_declare_result(queue: Queue) -> None:
+    result = queue.queue_declare(passive=True)
+    assert_type(result, amqp.protocol.queue_declare_ok_t)
+    assert_type(result.message_count, int)
+    _name, messages, _consumers = result
+    assert_type(messages, int)
+    assert_type(
+        queue.queue_declare(nowait=True), amqp.protocol.queue_declare_ok_t | None
+    )
+
+
 def test_barrier_methods_return_none(callback: Callable[..., None]) -> None:
     group = barrier()
     assert_type(group.add(promise()), None)
     assert_type(group.then(callback), None)
+
+
+def test_celery_5_7_scheduled_requests() -> None:
+    # Celery 5.7 tracks requests that wait for their ETA/countdown.
+    request = object()
+    task_scheduled(request)
+    assert_type(request in scheduled_requests, bool)
+    task_reserved(request, discard_scheduled_request=scheduled_requests.discard)
+    task_ready(request, discard_scheduled_request=scheduled_requests.discard)
+
+
+def test_celery_5_7_merge_revoked() -> None:
+    merge_revoked(["task-id"])
+    merge_revoked({"task-id": 1.5})
+    merge_revoked(revoked)
+
+
+def test_celery_5_7_config_source_silent() -> None:
+    Celery(config_source="celeryconfig", config_source_silent=True)
+    Celery(config_source_silent="yes")  # type: ignore[arg-type]  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type]
+
+
+def test_celery_5_7_chord_header_delay(app: Celery) -> None:
+    header = celery.group(add.s(1, 2))
+    chord(header, app=app).run(header, add.s(3), (), header_delay={"countdown": 10})
+
+
+def test_celery_5_7_redis_backend_set_expires(app: Celery) -> None:
+    backend = RedisBackend(app=app)
+    backend.set("key", "value", expires=60)
+    backend.set("key", "value", max_retries=3)
