@@ -67,6 +67,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
     from weakref import WeakMethod
 
+    from celery.backends.couchbase import CouchbaseBackend
     from celery.contrib.abortable import AbortableTask
     from celery.exceptions import CeleryWarning, DuplicateTaskNameWarning
     from celery.utils.dispatch import Signal
@@ -427,6 +428,23 @@ def test_backend_5_7_options(
     assert_type(backend.prepare_compression("gzip"), str | None)
     assert_type(backend.prepare_compression(None), str | None)
     assert_type(kv_backend.chord_expires, float | None)
+
+
+def test_key_value_backend_keys(
+    backend: RedisBackend, str_backend: CouchbaseBackend
+) -> None:
+    key = backend.get_key_for_task("task-id")
+    assert_type(key, bytes)
+    assert_type(backend.get_key_for_group("group-id"), bytes)
+    assert_type(backend.get_key_for_chord("group-id"), bytes)
+    assert_type(str_backend.get_key_for_task("task-id"), str)
+    backend.set(key, "value")
+    backend.get(key)
+    backend.mget([key])
+    backend.mget(["key"])
+    backend.incr(key)
+    backend.expire(key, 60)
+    backend.delete(key)
 
 
 def test_group_result_restore(app: Celery) -> None:
