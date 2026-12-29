@@ -14,6 +14,7 @@ import amqp.protocol
 import celery
 import celery.events.state
 from celery import Celery, bootsteps, shared_task, signature
+from celery._state import get_current_task
 from celery.app.log import TaskFormatter
 from celery.app.task import Task
 from celery.apps.beat import Beat
@@ -650,6 +651,13 @@ def test_celery_top_level_exports() -> None:
     celery.uuid
     celery.xmap
     celery.xstarmap
+
+
+def test_get_current_task() -> None:
+    task = get_current_task()
+    assert_type(task, Task[Any, Any] | None)
+    if task is not None:
+        assert_type(task.request.id, str | None)
 
 
 def test_djangotask(task: DjangoTask[[int, int], Any]) -> None:
