@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import datetime
 import errno
 import logging
 import sys
@@ -33,7 +34,7 @@ from celery.result import (
     denied_join_result,
     result_from_tuple,
 )
-from celery.schedules import crontab
+from celery.schedules import crontab, schedule
 from celery.utils.log import ColorFormatter, LoggingProxy, get_task_logger
 from celery.utils.nodenames import default_nodename
 from celery.utils.sysinfo import (
@@ -554,6 +555,12 @@ def test_celery_signals() -> None:
         print(z)
 
     add.delay(1, 2)
+
+
+def test_schedule_timezone_and_seconds(app: Celery) -> None:
+    assert_type(app.timezone, datetime.tzinfo)
+    assert_type(crontab(minute=0, app=app).tz, datetime.tzinfo)
+    assert_type(schedule(run_every=0.5, app=app).seconds, float)
 
 
 def test_covariant_assignment() -> None:
