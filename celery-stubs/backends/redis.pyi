@@ -40,7 +40,11 @@ class RedisBackend(KeyValueStoreBackend):
     ) -> None: ...
     @override
     def set(
-        self, key: str, value: Any, expires: int | None = None, **retry_policy: Any
+        self,
+        key: str | bytes,
+        value: Any,
+        expires: int | None = None,
+        **retry_policy: Any,
     ) -> None: ...
     @override
     def add_to_chord(self, group_id: str, result: Any) -> None: ...  # pyright: ignore[reportIncompatibleMethodOverride]  # ty: ignore[invalid-method-override]

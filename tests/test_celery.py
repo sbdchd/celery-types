@@ -9,10 +9,13 @@ from contextlib import contextmanager
 from datetime import timedelta
 from threading import Lock
 from typing import TYPE_CHECKING, Any, Literal, ParamSpec, Protocol, TypeVar
-from weakref import ReferenceType
+from weakref import ReferenceType, WeakSet
 
+import amqp.protocol
 import celery
+import celery.events.state
 from celery import Celery, bootsteps, shared_task, signature
+from celery._state import get_current_task
 from celery.app.log import TaskFormatter
 from celery.app.task import Task
 from celery.apps.beat import Beat
@@ -68,6 +71,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
     from weakref import WeakMethod
 
+    from celery.backends.couchbase import CouchbaseBackend
     from celery.contrib.abortable import AbortableTask
     from celery.exceptions import CeleryWarning, DuplicateTaskNameWarning
     from celery.utils.dispatch import Signal
@@ -430,6 +434,23 @@ def test_backend_5_7_options(
     assert_type(kv_backend.chord_expires, float | None)
 
 
+def test_key_value_backend_keys(
+    backend: RedisBackend, str_backend: CouchbaseBackend
+) -> None:
+    key = backend.get_key_for_task("task-id")
+    assert_type(key, bytes)
+    assert_type(backend.get_key_for_group("group-id"), bytes)
+    assert_type(backend.get_key_for_chord("group-id"), bytes)
+    assert_type(str_backend.get_key_for_task("task-id"), str)
+    backend.set(key, "value")
+    backend.get(key)
+    backend.mget([key])
+    backend.mget(["key"])
+    backend.incr(key)
+    backend.expire(key, 60)
+    backend.delete(key)
+
+
 def test_group_result_restore(app: Celery) -> None:
     assert_type(GroupResult.restore("group-id"), GroupResult | None)
     restored = app.GroupResult.restore("group-id")
@@ -655,6 +676,13 @@ def test_celery_top_level_exports() -> None:
     celery.uuid
     celery.xmap
     celery.xstarmap
+
+
+def test_get_current_task() -> None:
+    task = get_current_task()
+    assert_type(task, Task[Any, Any] | None)
+    if task is not None:
+        assert_type(task.request.id, str | None)
 
 
 def test_djangotask(task: DjangoTask[[int, int], Any]) -> None:
@@ -922,6 +950,20 @@ def test_django_worker_fixup(worker_fixup: DjangoWorkerFixup) -> None:
     worker_fixup.validate_models()
     worker_fixup.close_database()
     worker_fixup.close_cache()
+
+
+def test_event_state_workers_and_tasks(state: celery.events.state.State) -> None:
+    for hostname, worker in state.workers.items():
+        assert_type(hostname, str)
+        assert_type(worker, celery.events.state.Worker)
+    assert_type(state.tasks.get("uuid"), celery.events.state.Task | None)
+    assert_type(
+        state.tasks_by_type["proj.tasks.add"], WeakSet[celery.events.state.Task]
+    )
+    assert_type(
+        state.tasks_by_worker["worker1.example.com"], WeakSet[celery.events.state.Task]
+    )
+    state.tasks_by_type("proj.tasks.add", limit=10)
 
 
 def test_signal_dispatch_ids(
@@ -1217,6 +1259,17 @@ def test_queue_bindings() -> None:
     Queue("media", media_exchange, routing_key="media.video")
 
     Queue("media", ["media.video"])  # type: ignore[list-item]  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type]
+
+
+def test_queue_declare_result(queue: Queue) -> None:
+    result = queue.queue_declare(passive=True)
+    assert_type(result, amqp.protocol.queue_declare_ok_t)
+    assert_type(result.message_count, int)
+    _name, messages, _consumers = result
+    assert_type(messages, int)
+    assert_type(
+        queue.queue_declare(nowait=True), amqp.protocol.queue_declare_ok_t | None
+    )
 
 
 def test_barrier_methods_return_none(callback: Callable[..., None]) -> None:
