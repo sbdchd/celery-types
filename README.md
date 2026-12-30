@@ -23,6 +23,55 @@ Type stubs for celery related projects:
 pip install celery-types
 ```
 
+## Task typing examples
+
+### Server: decorate the task
+
+`@app.task` keeps the function's parameter and return types as `Task[P, R]`.
+Calling `delay` checks the same parameters and returns `AsyncResult[R]`.
+
+```python
+from __future__ import annotations
+
+from celery import Celery
+from celery.result import AsyncResult
+
+app = Celery("server")
+
+
+@app.task(name="example.add")
+def add(a: int, b: int) -> int:
+    return a + b
+
+
+def queue_add(a: int, b: int) -> AsyncResult[int]:
+    return add.delay(a, b)
+```
+
+### Client: call a task by name
+
+A client without the task implementation can use `app.signature("example.add")`.
+A name-based call returns `Signature[Any]`. The single type parameter of
+`Signature` describes the result, and `apply_async` accepts raw keyword
+arguments as `dict[str, Any]`. Use a typed wrapper to check callers' arguments
+and a cast to declare the result type agreed with the worker.
+
+```python
+from __future__ import annotations
+
+from typing import cast
+
+from celery import Celery, Signature
+from celery.result import AsyncResult
+
+app = Celery("client")
+
+
+def send_add(a: int, b: int) -> AsyncResult[int]:
+    signature = cast("Signature[int]", app.signature("example.add"))
+    return signature.apply_async(kwargs={"a": a, "b": b})
+```
+
 ## dev
 
 ### initial setup
